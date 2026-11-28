@@ -58,3 +58,11 @@ SARVAM_TTS_MODEL: str = os.getenv("SARVAM_TTS_MODEL", "bulbul:v3")
 SARVAM_CACHE_ENABLED: bool = os.getenv("SARVAM_CACHE_ENABLED", "true").lower() == "true"
 ELEVENLABS_VOICE_ID: str = os.getenv("ELEVENLABS_VOICE_ID", "EXAVITQu4vr4xnSDxMaL")  # Bella, free tier
 ELEVENLABS_MODEL_ID: str = os.getenv("ELEVENLABS_MODEL_ID", "eleven_flash_v2_5")  # low latency, free tier
+
+# Speko Router: speech-to-text and text-to-speech across many providers (tools/speko.py).
+# Used first whenever SPEKO_API_KEY is set; Sarvam then ElevenLabs remain the fallbacks.
+# ANGIZO_SPEECH_PROVIDER=sarvam switches Speko off without removing the key.
+SPEKO_API_KEY: str = os.getenv("SPEKO_API_KEY", "")
+SPEKO_BASE_URL: str = os.getenv("SPEKO_BASE_URL", "https://router.speko.dev")
+SPEKO_TTS_VOICE: str = os.getenv("SPEKO_TTS_VOICE", "")  # empty: Speko picks a voice for the routed provider
+SPEECH_PROVIDER: str = (_env("SPEECH_PROVIDER", "speko") or "speko").lower()

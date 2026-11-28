@@ -2,6 +2,17 @@
 
 All notable changes to Angizo, newest first. Everything below is on the `v1` branch and not yet in `main`.
 
+## 2026-11-28: Speech through Speko (branch `speko`)
+
+### Added
+- **Speko Router for speech-to-text and text-to-speech** (`backend/tools/speko.py`). When `SPEKO_API_KEY` is set, Angizo sends each recording and each spoken line to Speko first. Every request uses the routing the key was created for: auto mode, `balanced` objective, English. Speko picks the provider and model and fails over between them. TTS asks for 16 kHz mono PCM, which is wrapped as WAV so the panel plays it like before. Every POST has its own `Idempotency-Key`. The provider, model, `Speko-Request-ID` and `Speko-Attempt-ID` of each call are logged, so a call can be traced to its line on the Speko invoice.
+- **Sarvam is now the fallback.** If a Speko call fails, the same audio or text goes to Sarvam (and then ElevenLabs, for speech). An empty transcript from Speko means silence and is not sent again. `ANGIZO_SPEECH_PROVIDER=sarvam` switches Speko off; `SPEKO_TTS_VOICE` pins a voice.
+- **8 offline tests** (`backend/tests/test_speko.py`): request format, routing, headers, WAV output, one idempotency key per call, and both fallbacks.
+
+### Checked live once (2026-11-28)
+- TTS "What is my git status?": routed to ElevenLabs `eleven_v4_turbo`, 22 characters, 1.84 s of audio, 5.6 s round trip.
+- STT of that same audio: routed to Soniox `stt-rt-v5`, heard "What is my Git status?", 5.7 s round trip.
+
 ## 2026-11-28: Sidebar panel, the cat, and push-to-talk (branch `v1-UI`)
 
 ### Added

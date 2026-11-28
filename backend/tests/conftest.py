@@ -15,7 +15,7 @@ from pathlib import Path
 # Must happen before any backend module is imported: config.py and main.py read these at import time.
 os.environ["ANGIZO_SKIP_DOTENV"] = "1"
 for _key in list(os.environ):
-    if _key.startswith(("SARVAM_API_KEY", "GROQ_API_KEY", "GEMINI_API_KEY", "ELEVENLABS_API_KEY", "GITHUB_PAT")):
+    if _key.startswith(("SARVAM_API_KEY", "GROQ_API_KEY", "GEMINI_API_KEY", "ELEVENLABS_API_KEY", "GITHUB_PAT", "SPEKO_API_KEY")):
         del os.environ[_key]
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent

@@ -197,6 +197,7 @@ ANGIZO_HOST=0.0.0.0
 ANGIZO_PORT=7001
 
 # API Keys
+SPEKO_API_KEY=sk_live_...                      # Optional: Speko Router speaks and listens first (see below)
 SARVAM_API_KEY=your_sarvam_api_key_here        # Required (STT & Fallback TTS)
 GROQ_API_KEY=your_groq_api_key_here            # Required (LLM Diff Intelligence & Copilot Summaries)
 ELEVENLABS_API_KEY=your_elevenlabs_api_key_here# Recommended (High Quality Voice Narration)
@@ -209,6 +210,8 @@ SARVAM_FILLER_SPEAKER=shubh
 ELEVENLABS_VOICE_ID=EXAVITQu4vr4xnSDxMaL
 GROQ_MODEL=openai/gpt-oss-120b
 ```
+
+**Speko (optional).** With `SPEKO_API_KEY` set, every transcription and every spoken line goes through the [Speko Router](https://router.speko.dev) first (`backend/tools/speko.py`). Speko picks the speech provider and model from its benchmarks (auto routing, `balanced` objective, English) and fails over between providers itself. If Speko fails, Angizo falls back to Sarvam, then ElevenLabs. The backend log shows the provider, model, `Speko-Request-ID` and `Speko-Attempt-ID` of every call. `ANGIZO_SPEECH_PROVIDER=sarvam` turns Speko off without removing the key; `SPEKO_TTS_VOICE` pins a voice.
 
 ---
 

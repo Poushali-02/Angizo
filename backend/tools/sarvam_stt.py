@@ -21,8 +21,15 @@ class SarvamSTT:
     async def transcribe_pcm_bytes(self, pcm_bytes: bytes, sample_rate: int = 16000) -> str:
         """
         Transcribes Int16 PCM audio bytes using Sarvam STT REST/streaming API.
+        Speko is tried first when it is configured; Sarvam is used only if Speko fails.
         If SARVAM_API_KEY is not set or request fails, falls back gracefully.
         """
+        from tools import speko
+        if speko.enabled():
+            heard = await speko.speko_client.transcribe(pcm_bytes, sample_rate)
+            if heard is not None:
+                return heard
+            logger.warning("[SarvamSTT] Speko failed; falling back to Sarvam.")
         if not self.api_key:
             logger.warning("[SarvamSTT] SARVAM_API_KEY not configured. STT skipping.")
             return ""
