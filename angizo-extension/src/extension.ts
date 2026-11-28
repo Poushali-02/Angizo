@@ -11,6 +11,7 @@
  */
 
 import * as vscode from "vscode";
+import * as fs from "fs";
 import * as path from "path";
 import { AngizoWsClient } from "./ws-client";
 import { WebviewBridge } from "./webview-bridge";
@@ -80,9 +81,46 @@ export function activate(context: vscode.ExtensionContext): AngizoApi {
   wsClient.on("message", (msg: { type?: string; state?: string }) => {
     if (msg && msg.type === "mic_status") micOn = msg.state === "recording";
   });
+  /** The mic needs the backend: say so out loud, show it on the cat, and offer to start it. */
+  function reportBackendDown(): void {
+    angizoView.postMessage({ type: "backend_down" });
+    void vscode.window
+      .showWarningMessage("Angizo: the backend is not running, so the mic cannot record.", "Start Backend")
+      .then((choice) => {
+        if (choice === "Start Backend") void startBackend();
+      });
+  }
+
+  /** Runs the backend in a terminal. The WebSocket client reconnects to it by itself. */
+  async function startBackend(): Promise<void> {
+    const settings = vscode.workspace.getConfiguration("angizo");
+    let dir = settings.get<string>("backendPath", "");
+    if (!dir || !fs.existsSync(path.join(dir, "main.py"))) {
+      const picked = await vscode.window.showOpenDialog({
+        canSelectFolders: true,
+        canSelectFiles: false,
+        openLabel: "Use this backend folder",
+        title: "Choose Angizo's backend folder (the one with main.py)",
+      });
+      if (!picked || !picked[0]) return;
+      dir = picked[0].fsPath;
+      if (!fs.existsSync(path.join(dir, "main.py"))) {
+        void vscode.window.showErrorMessage("Angizo: that folder has no main.py.");
+        return;
+      }
+      await settings.update("backendPath", dir, vscode.ConfigurationTarget.Global);
+    }
+    const venvPython = path.join(dir, ".venv", process.platform === "win32" ? "Scripts\\python.exe" : "bin/python");
+    const python = fs.existsSync(venvPython) ? `& "${venvPython}"` : "python";
+    const terminal = vscode.window.createTerminal({ name: "Angizo backend", cwd: dir });
+    terminal.show(true);
+    terminal.sendText(process.platform === "win32" ? `${python} main.py` : `${python.replace(/^& /, "")} main.py`);
+  }
+  context.subscriptions.push(vscode.commands.registerCommand("angizo.startBackend", () => startBackend()));
+
   function toggleMic(): void {
     if (!wsClient || !wsClient.isConnected) {
-      angizoView.postMessage({ type: "speak_text", text: "Angizo's backend is not running." });
+      reportBackendDown();
       return;
     }
     angizoView.postMessage({ type: "stop_speech" });

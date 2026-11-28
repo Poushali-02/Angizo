@@ -38,7 +38,8 @@ export class WebviewBridge {
         } else if (msg.type === "confirm_response") {
           wsClient.sendConfirmResponse(!!msg.confirmed);
         } else if (msg.type === "toggle_backend_mic") {
-          wsClient.toggleBackendMic();
+          // Same path as Ctrl+Alt+Space, so a stopped backend is reported the same way
+          void vscode.commands.executeCommand("angizo.toggleMic");
         }
       }
     );

@@ -288,8 +288,10 @@
   let catTranscribing = false;
   let catErrorUntil = 0;
 
-  function flashCatError() {
-    catErrorUntil = Date.now() + 1600;
+  function flashCatError(caption, ms) {
+    catErrorUntil = Date.now() + (ms || 1600);
+    CAT_CAPTIONS.error = caption || 'Something went wrong.';
+    if (catEl) catEl.removeAttribute('data-state'); // show the new caption even if already in error
     updateCat();
   }
 
@@ -457,6 +459,11 @@
     } else if (msg.type === 'stop_speech') {
       // The mic shortcut or a new command interrupts whatever Angizo is saying
       AudioQueue.stop();
+    } else if (msg.type === 'backend_down') {
+      // Mic pressed while the backend is stopped: it records the mic, so nothing can happen
+      playEarcon('error');
+      flashCatError('The backend is not running. Start it, then press Ctrl+Alt+Space again.', 6000);
+      speakText("Angizo's backend is not running.");
     } else if (msg.type === 'speak_text') {
       speakText(msg.text);
     } else if (msg.type === 'command_sent') {

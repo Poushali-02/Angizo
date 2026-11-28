@@ -9,6 +9,10 @@ All notable changes to Angizo, newest first. Everything below is on the `v1` bra
 - **Sarvam is now the fallback.** If a Speko call fails, the same audio or text goes to Sarvam (and then ElevenLabs, for speech). An empty transcript from Speko means silence and is not sent again. `ANGIZO_SPEECH_PROVIDER=sarvam` switches Speko off; `SPEKO_TTS_VOICE` pins a voice.
 - **8 offline tests** (`backend/tests/test_speko.py`): request format, routing, headers, WAV output, one idempotency key per call, and both fallbacks.
 
+### Fixed
+- **Pressing the mic with the backend stopped did nothing you could see.** The backend records the mic, so without it nothing can happen. Now the cat wakes up startled, the caption says "The backend is not running", an error sound plays and it is spoken, and VS Code offers **Start Backend**. The panel's mic button now takes the same path as `Ctrl+Alt+Space` (before, it sent to a closed socket and nothing happened).
+- **Angizo: Start Backend** command: runs `main.py` in a terminal named "Angizo backend", using the backend's `.venv` if there is one. It asks for the backend folder the first time and saves it in the `angizo.backendPath` setting. The extension reconnects by itself once the backend is up.
+
 ### Checked live once (2026-11-28)
 - TTS "What is my git status?": routed to ElevenLabs `eleven_v4_turbo`, 22 characters, 1.84 s of audio, 5.6 s round trip.
 - STT of that same audio: routed to Soniox `stt-rt-v5`, heard "What is my Git status?", 5.7 s round trip.

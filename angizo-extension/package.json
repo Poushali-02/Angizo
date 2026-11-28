@@ -56,6 +56,10 @@
       {
         "command": "angizo.showPanel",
         "title": "Angizo: Show Panel"
+      },
+      {
+        "command": "angizo.startBackend",
+        "title": "Angizo: Start Backend"
       }
     ],
     "keybindings": [
@@ -92,6 +96,11 @@
           "type": "boolean",
           "default": false,
           "description": "Simulates blind/screen-reader mode for testing .env file access warnings and speech alerts."
+        },
+        "angizo.backendPath": {
+          "type": "string",
+          "default": "",
+          "description": "Folder of the Angizo Python backend (the one with main.py). Used by Angizo: Start Backend; asked for the first time if empty."
         },
         "angizo.backendPort": {
           "type": "number",
