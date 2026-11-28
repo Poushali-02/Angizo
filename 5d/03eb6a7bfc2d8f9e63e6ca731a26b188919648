@@ -1,0 +1,110 @@
+angizo-extension/package.json
+  s_2adf9dde9c0a0e::t_e5bf0aaff7ab87 59-62,100-104
+angizo-extension/src/extension.ts
+  s_2adf9dde9c0a0e::t_e5bf0aaff7ab87 14,84-120,123
+angizo-extension/src/webview-bridge.ts
+  s_2adf9dde9c0a0e::t_e5bf0aaff7ab87 41-42
+angizo-extension/src/webview/main.js
+  s_2adf9dde9c0a0e::t_e5bf0aaff7ab87 291-294,462-466
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "autter_version": "3.9.1",
+  "base_commit_sha": "5d03eb6a7bfc2d8f9e63e6ca731a26b188919648",
+  "branch": "speko",
+  "prompts": {
+    "s_2adf9dde9c0a0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64563ae5-3f51-4e7b-b39d-5a6e8568c454",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Poushali Bhattacharyya <poushalibhattacharyya02@gmail.com>",
+      "messages_url": "cas:6ba4c94f4bf2eec4520a34466c88e3d6d0f8e65d3a2375e090c948054c52deca",
+      "total_additions": 59,
+      "total_deletions": 4,
+      "accepted_lines": 59,
+      "overriden_lines": 0
+    }
+  },
+  "sessions": {
+    "s_2adf9dde9c0a0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64563ae5-3f51-4e7b-b39d-5a6e8568c454",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Poushali Bhattacharyya <poushalibhattacharyya02@gmail.com>",
+      "messages_url": "cas:6ba4c94f4bf2eec4520a34466c88e3d6d0f8e65d3a2375e090c948054c52deca",
+      "stats": {
+        "total_additions": 59,
+        "total_deletions": 4,
+        "accepted_lines": 59,
+        "overriden_lines": 0,
+        "files": {
+          "angizo-extension/package.json": {
+            "total_additions": 9,
+            "total_deletions": 0,
+            "accepted_lines": 9,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/extension.ts": {
+            "total_additions": 39,
+            "total_deletions": 1,
+            "accepted_lines": 39,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/copilot-watcher.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/manual-watcher.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/observer-hud.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/observer-status-bar.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/terminal-watcher.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/webview-bridge.ts": {
+            "total_additions": 2,
+            "total_deletions": 1,
+            "accepted_lines": 2,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/webview/main.js": {
+            "total_additions": 9,
+            "total_deletions": 2,
+            "accepted_lines": 9,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/webview/pcm-processor.js": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          }
+        }
+      }
+    }
+  },
+  "integrity": {"v":1,"commit":"5d03eb6a7bfc2d8f9e63e6ca731a26b188919648","tree":"b6701df6a94f5b9d2b94b380f1b1254a535540cc","files":{"angizo-extension/package.json":"f22987744183fa9aa8eb173c0db97ff02ed08519","angizo-extension/src/extension.ts":"d0180205a1ccb55598eb9ca9d60da2c6c7abe079","angizo-extension/src/webview-bridge.ts":"e073bcd5557cd78655e765b8e31742ec18f999e0","angizo-extension/src/webview/main.js":"5c7ed80cdfbb39c469cb149060f3e5c27036aa5f"},"digest":"d99a04114eb2a135f2f33185fb6eb727a9308dcab842c4021c7f09c9ecd8de2f"}
+}
