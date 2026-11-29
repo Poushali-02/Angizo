@@ -1,0 +1,151 @@
+CHANGELOG.md
+  s_2adf9dde9c0a0e::t_5ae4fc7353575f 5,8-28,31
+README.md
+  s_2adf9dde9c0a0e::t_5ae4fc7353575f 106
+angizo-extension/src/extension.ts
+  s_2adf9dde9c0a0e::t_1f61f54beb4013 138,1920-1934,2099-2103
+angizo-extension/src/webview-bridge.ts
+  s_2adf9dde9c0a0e::t_1f61f54beb4013 40-44
+angizo-extension/src/webview/main.js
+  s_2adf9dde9c0a0e::t_1f61f54beb4013 288-293,295-303,542
+backend/api/handsfree.py
+  s_2adf9dde9c0a0e::t_26ff4d6df9ad6b 6-10,21-22,51-52,82-83,85-97,100-101,104,108-112,115-118,135,137,151,154-176,178-190,196,198,201,204,206,213,217-259
+backend/api/ws.py
+  s_2adf9dde9c0a0e::t_67eef36bba899a 401-406,408-409,416-419,421-422,443-445,447-448,466-467,514-515,677-678,686-690,694
+backend/tests/test_handsfree.py
+  s_2adf9dde9c0a0e::t_773e3340a11dd3 201,218,253-254,424-425
+  s_2adf9dde9c0a0e::t_70b21506993f4a 255-423
+backend/tools/wake.py
+  s_2adf9dde9c0a0e::t_11327aa3c7826b 4-16,30-34,41-74,76-78,85-123,154-162
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "autter_version": "3.9.1",
+  "base_commit_sha": "0e8fd49ef869281fc9a165062ab84cb2b9413ffe",
+  "branch": "feat/jarvis-voice-mode",
+  "prompts": {
+    "s_2adf9dde9c0a0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64563ae5-3f51-4e7b-b39d-5a6e8568c454",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Poushali Bhattacharyya <poushalibhattacharyya02@gmail.com>",
+      "messages_url": "cas:d5ef90c1ef799ac4d469298d4efe70c9b9e1bb2b8c41ab5382c6ec1fe2c59e86",
+      "total_additions": 501,
+      "total_deletions": 59,
+      "accepted_lines": 499,
+      "overriden_lines": 0
+    }
+  },
+  "sessions": {
+    "s_2adf9dde9c0a0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64563ae5-3f51-4e7b-b39d-5a6e8568c454",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Poushali Bhattacharyya <poushalibhattacharyya02@gmail.com>",
+      "messages_url": "cas:d5ef90c1ef799ac4d469298d4efe70c9b9e1bb2b8c41ab5382c6ec1fe2c59e86",
+      "stats": {
+        "total_additions": 501,
+        "total_deletions": 59,
+        "accepted_lines": 499,
+        "overriden_lines": 0,
+        "files": {
+          "CHANGELOG.md": {
+            "total_additions": 23,
+            "total_deletions": 12,
+            "accepted_lines": 23,
+            "overriden_lines": 0
+          },
+          "README.md": {
+            "total_additions": 1,
+            "total_deletions": 1,
+            "accepted_lines": 1,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/extension.ts": {
+            "total_additions": 21,
+            "total_deletions": 1,
+            "accepted_lines": 21,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/copilot-watcher.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/manual-watcher.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/observer-hud.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/observer-status-bar.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/terminal-watcher.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/webview-bridge.ts": {
+            "total_additions": 5,
+            "total_deletions": 0,
+            "accepted_lines": 5,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/webview/main.js": {
+            "total_additions": 16,
+            "total_deletions": 1,
+            "accepted_lines": 16,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/webview/pcm-processor.js": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "backend/api/handsfree.py": {
+            "total_additions": 125,
+            "total_deletions": 24,
+            "accepted_lines": 124,
+            "overriden_lines": 0
+          },
+          "backend/api/ws.py": {
+            "total_additions": 31,
+            "total_deletions": 7,
+            "accepted_lines": 31,
+            "overriden_lines": 0
+          },
+          "backend/tests/test_handsfree.py": {
+            "total_additions": 176,
+            "total_deletions": 1,
+            "accepted_lines": 175,
+            "overriden_lines": 0
+          },
+          "backend/tools/wake.py": {
+            "total_additions": 103,
+            "total_deletions": 12,
+            "accepted_lines": 103,
+            "overriden_lines": 0
+          }
+        }
+      }
+    }
+  },
+  "integrity": {"v":1,"commit":"0e8fd49ef869281fc9a165062ab84cb2b9413ffe","tree":"c2a0be70fab6cadf6c4751025fb7ea4aacb72ae2","files":{"CHANGELOG.md":"fc97ad1282fc757027b548274dcd6f9d98778c33","README.md":"958b5d400e5c508a85dc2198877275e3a44c4b8b","angizo-extension/src/extension.ts":"9133745828f74ea19097dd9b9de52af0f6951166","angizo-extension/src/webview-bridge.ts":"cb9c91a5c6139843298c452b0c3da772d8d071fe","angizo-extension/src/webview/main.js":"7e2c3e5809cb9d65b072647999a8a7448da7d365","backend/api/handsfree.py":"dda9c5033f6c664b5507bf16dbaf31fd0a5fdc17","backend/api/ws.py":"f055a513caa58a9105984fae90ebec00b7d59047","backend/tests/test_handsfree.py":"5dde1c496611bb7f7f3576ed8a71220122f6a78f","backend/tools/wake.py":"961de389fba26af23316869ab33c8484d7a3a12e"},"digest":"18cd64fd63e45e8b36c1d34df495fa73c9ed4cc07e1142931138d0de0877828c"}
+}
