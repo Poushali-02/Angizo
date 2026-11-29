@@ -1,0 +1,150 @@
+CHANGELOG.md
+  s_2adf9dde9c0a0e::t_101311225603f0 5-17
+README.md
+  s_2adf9dde9c0a0e::t_101311225603f0 214
+angizo-extension/src/webview/main.js
+  s_2adf9dde9c0a0e::t_74b95e52d26023 377-479,486,492-493,505,515-521,560-561,638,648,658-661
+backend/api/ws.py
+  s_2adf9dde9c0a0e::t_156067af21fb52 23,30-31,182-233,239-241,244-259
+backend/config.py
+  s_2adf9dde9c0a0e::t_af12bcdba0c48f 69-70
+backend/tests/test_speko.py
+  s_2adf9dde9c0a0e::t_87f2e1dd2db4fd 32,142-331
+backend/tools/sarvam_tts.py
+  s_2adf9dde9c0a0e::t_156067af21fb52 83-88
+backend/tools/speech.py
+  s_2adf9dde9c0a0e::t_156067af21fb52 88,90-91
+backend/tools/speko.py
+  s_2adf9dde9c0a0e::t_bd1fbc1935bf72 15-17,26,32,35,44-60,174-251
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "autter_version": "3.9.1",
+  "base_commit_sha": "3413630a0f5fe53c49991579976df8ad163862fe",
+  "branch": "main",
+  "prompts": {
+    "s_2adf9dde9c0a0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64563ae5-3f51-4e7b-b39d-5a6e8568c454",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Poushali Bhattacharyya <poushalibhattacharyya02@gmail.com>",
+      "messages_url": "cas:05754af5cc0cf188c4e663e4934c083b15d24aebf26c286e92849b084f8a4b7f",
+      "total_additions": 513,
+      "total_deletions": 11,
+      "accepted_lines": 513,
+      "overriden_lines": 0
+    }
+  },
+  "sessions": {
+    "s_2adf9dde9c0a0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64563ae5-3f51-4e7b-b39d-5a6e8568c454",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Poushali Bhattacharyya <poushalibhattacharyya02@gmail.com>",
+      "messages_url": "cas:05754af5cc0cf188c4e663e4934c083b15d24aebf26c286e92849b084f8a4b7f",
+      "stats": {
+        "total_additions": 513,
+        "total_deletions": 11,
+        "accepted_lines": 513,
+        "overriden_lines": 0,
+        "files": {
+          "CHANGELOG.md": {
+            "total_additions": 13,
+            "total_deletions": 0,
+            "accepted_lines": 13,
+            "overriden_lines": 0
+          },
+          "README.md": {
+            "total_additions": 1,
+            "total_deletions": 1,
+            "accepted_lines": 1,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/copilot-watcher.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/manual-watcher.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/observer-hud.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/observer-status-bar.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/terminal-watcher.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/webview/main.js": {
+            "total_additions": 122,
+            "total_deletions": 8,
+            "accepted_lines": 122,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/webview/pcm-processor.js": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "backend/api/ws.py": {
+            "total_additions": 74,
+            "total_deletions": 1,
+            "accepted_lines": 74,
+            "overriden_lines": 0
+          },
+          "backend/config.py": {
+            "total_additions": 2,
+            "total_deletions": 0,
+            "accepted_lines": 2,
+            "overriden_lines": 0
+          },
+          "backend/tests/test_speko.py": {
+            "total_additions": 191,
+            "total_deletions": 0,
+            "accepted_lines": 191,
+            "overriden_lines": 0
+          },
+          "backend/tools/sarvam_tts.py": {
+            "total_additions": 6,
+            "total_deletions": 0,
+            "accepted_lines": 6,
+            "overriden_lines": 0
+          },
+          "backend/tools/speech.py": {
+            "total_additions": 3,
+            "total_deletions": 0,
+            "accepted_lines": 3,
+            "overriden_lines": 0
+          },
+          "backend/tools/speko.py": {
+            "total_additions": 101,
+            "total_deletions": 1,
+            "accepted_lines": 101,
+            "overriden_lines": 0
+          }
+        }
+      }
+    }
+  },
+  "integrity": {"v":1,"commit":"3413630a0f5fe53c49991579976df8ad163862fe","tree":"6832716d1d20585938ac8f5b43740b669a02f0d9","files":{"CHANGELOG.md":"16f115a4d7958e6aa5d092b1223e697bf2ada0cb","README.md":"943c60345dbee3f6b8e135e495c74441460f2b06","angizo-extension/src/webview/main.js":"601fe698ab60369a71e14ff352066c4b60062ad9","backend/api/ws.py":"c995aac1ae64ad6312837e63e166e3e38e427316","backend/config.py":"3658f43af8da0b7fa1e83063c2f1b2b13e0d854b","backend/tests/test_speko.py":"2bc69f2f5a291f469595cf35eadcb3b6aa06dc87","backend/tools/sarvam_tts.py":"6b913826fd45279c5108a363f5af384774737d44","backend/tools/speech.py":"1ca49cf747fe3c50219800b99542e4277739762d","backend/tools/speko.py":"d8a0ff67eaea14ae6c5634c65b9ffa94fd768ceb"},"digest":"091d638885d5dcd70ef864e338ee35b813ddcca59d4d09e444067ecb47f79936"}
+}
