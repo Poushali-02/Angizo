@@ -1,0 +1,251 @@
+CHANGELOG.md
+  s_2adf9dde9c0a0e::t_65b94411d29152 5-31
+README.md
+  s_2adf9dde9c0a0e::t_65b94411d29152 112-113,228-229
+angizo-extension/package.json
+  s_2adf9dde9c0a0e::t_1a816124cd43e5 5,64-67
+angizo-extension/src/extension.ts
+  s_2adf9dde9c0a0e::t_1a816124cd43e5 280-289,291-293,324-339
+angizo-extension/src/webview/main.js
+  s_2adf9dde9c0a0e::t_1a816124cd43e5 330-341,348-350,758
+angizo-extension/test/e2e/suite.js
+  s_2adf9dde9c0a0e::t_c588881ca66ba2 64-68
+backend/agent/nodes/understand.py
+  s_2adf9dde9c0a0e::t_b2983cc81fe2a2 23-24
+backend/agent/state.py
+  s_2adf9dde9c0a0e::t_b2983cc81fe2a2 15-16
+backend/api/handsfree.py
+  s_2adf9dde9c0a0e::t_49d224442029c4 11-19,34,38-39,104-105,116-122,150-152,157-158,160-164,173-176,205-206,212,236,239,241-242,260-263,268,271,284-285,287-316,319-320,323-355
+  s_2adf9dde9c0a0e::t_b2983cc81fe2a2 356,379-380,393-395
+backend/api/ws.py
+  s_2adf9dde9c0a0e::t_b2983cc81fe2a2 35,292-296,312-314,319,338,366,376,386,401-411,421-422,424,589-590,637,774-776
+  s_2adf9dde9c0a0e::t_b549f19a181b45 763-766
+backend/requirements.txt
+  s_2adf9dde9c0a0e::t_c588881ca66ba2 12-16
+backend/tests/conftest.py
+  s_2adf9dde9c0a0e::t_a37a1f1c91ffd2 19-22,43-50
+backend/tests/test_handsfree.py
+  s_2adf9dde9c0a0e::t_49663229cfe893 6,56-57,61,91,104,127,134,258,272-273,302,314,327-328,428-565
+backend/tests/test_memory.py
+  s_2adf9dde9c0a0e::t_3493aed3f5acee 1-165
+backend/tests/test_mic_users.py
+  s_2adf9dde9c0a0e::t_e99cd20e3e61e9 1-80
+backend/tools/gemini_llm.py
+  s_2adf9dde9c0a0e::t_b2983cc81fe2a2 20-28,83,109,119-121,263-264
+  s_2adf9dde9c0a0e::t_5958d0158c87f4 90-93,256-262
+backend/tools/memory.py
+  s_2adf9dde9c0a0e::t_55ae6205be182d 1-157
+backend/tools/mic_users.py
+  s_2adf9dde9c0a0e::t_ada06fcd6e523c 1-147
+backend/tools/wake.py
+  s_2adf9dde9c0a0e::t_49d224442029c4 75-95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "autter_version": "3.9.1",
+  "base_commit_sha": "5ec03837faf23a5ed353e052603a9c1a8e7e4d99",
+  "branch": "feat/memory-conversation",
+  "prompts": {
+    "s_2adf9dde9c0a0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64563ae5-3f51-4e7b-b39d-5a6e8568c454",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Poushali Bhattacharyya <poushalibhattacharyya02@gmail.com>",
+      "messages_url": "cas:7ba6523005e03a1df2999efd4d7f46726a9b69fbf751937b137d886268cee8fc",
+      "total_additions": 1023,
+      "total_deletions": 65,
+      "accepted_lines": 1016,
+      "overriden_lines": 0
+    }
+  },
+  "sessions": {
+    "s_2adf9dde9c0a0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64563ae5-3f51-4e7b-b39d-5a6e8568c454",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Poushali Bhattacharyya <poushalibhattacharyya02@gmail.com>",
+      "messages_url": "cas:7ba6523005e03a1df2999efd4d7f46726a9b69fbf751937b137d886268cee8fc",
+      "stats": {
+        "total_additions": 1023,
+        "total_deletions": 65,
+        "accepted_lines": 1016,
+        "overriden_lines": 0,
+        "files": {
+          "CHANGELOG.md": {
+            "total_additions": 27,
+            "total_deletions": 0,
+            "accepted_lines": 27,
+            "overriden_lines": 0
+          },
+          "Left.txt": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "README.md": {
+            "total_additions": 4,
+            "total_deletions": 1,
+            "accepted_lines": 4,
+            "overriden_lines": 0
+          },
+          "angizo-extension/package.json": {
+            "total_additions": 5,
+            "total_deletions": 1,
+            "accepted_lines": 5,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/extension.ts": {
+            "total_additions": 29,
+            "total_deletions": 3,
+            "accepted_lines": 29,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/manual-watcher.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/observer-hud.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/terminal-watcher.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/webview/main.js": {
+            "total_additions": 16,
+            "total_deletions": 7,
+            "accepted_lines": 16,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/webview/pcm-processor.js": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/test/e2e/suite.js": {
+            "total_additions": 5,
+            "total_deletions": 0,
+            "accepted_lines": 5,
+            "overriden_lines": 0
+          },
+          "backend/agent/nodes/understand.py": {
+            "total_additions": 2,
+            "total_deletions": 1,
+            "accepted_lines": 2,
+            "overriden_lines": 0
+          },
+          "backend/agent/state.py": {
+            "total_additions": 2,
+            "total_deletions": 0,
+            "accepted_lines": 2,
+            "overriden_lines": 0
+          },
+          "backend/api/handsfree.py": {
+            "total_additions": 121,
+            "total_deletions": 27,
+            "accepted_lines": 121,
+            "overriden_lines": 0
+          },
+          "backend/api/ws.py": {
+            "total_additions": 38,
+            "total_deletions": 1,
+            "accepted_lines": 38,
+            "overriden_lines": 0
+          },
+          "backend/requirements.txt": {
+            "total_additions": 5,
+            "total_deletions": 0,
+            "accepted_lines": 5,
+            "overriden_lines": 0
+          },
+          "backend/tests/conftest.py": {
+            "total_additions": 12,
+            "total_deletions": 0,
+            "accepted_lines": 12,
+            "overriden_lines": 0
+          },
+          "backend/tests/test_handsfree.py": {
+            "total_additions": 157,
+            "total_deletions": 17,
+            "accepted_lines": 153,
+            "overriden_lines": 0
+          },
+          "backend/tests/test_memory.py": {
+            "total_additions": 165,
+            "total_deletions": 0,
+            "accepted_lines": 165,
+            "overriden_lines": 0
+          },
+          "backend/tests/test_mic_users.py": {
+            "total_additions": 80,
+            "total_deletions": 0,
+            "accepted_lines": 80,
+            "overriden_lines": 0
+          },
+          "backend/tools/gemini_llm.py": {
+            "total_additions": 27,
+            "total_deletions": 4,
+            "accepted_lines": 27,
+            "overriden_lines": 0
+          },
+          "backend/tools/memory.py": {
+            "total_additions": 160,
+            "total_deletions": 3,
+            "accepted_lines": 157,
+            "overriden_lines": 0
+          },
+          "backend/tools/mic_users.py": {
+            "total_additions": 147,
+            "total_deletions": 0,
+            "accepted_lines": 147,
+            "overriden_lines": 0
+          },
+          "backend/tools/wake.py": {
+            "total_additions": 21,
+            "total_deletions": 0,
+            "accepted_lines": 21,
+            "overriden_lines": 0
+          },
+          "design-mockups/panel_dark.html": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "design-mockups/panel_dark_floating.html": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "design-mockups/panel_light.html": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "design-mockups/panel_light_floating.html": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          }
+        }
+      }
+    }
+  },
+  "integrity": {"v":1,"commit":"5ec03837faf23a5ed353e052603a9c1a8e7e4d99","tree":"8c1ff2fa0572757874d02e1d45d52059925bf207","files":{"CHANGELOG.md":"0c09d64d3f65f6bd798100ac9d49268eebcffa8e","README.md":"9da8f935b8eb051b12c764b5b41a15c91a7c7342","angizo-extension/package.json":"852e6cda2c0a752e024cbcf9b936dc99d147cb1f","angizo-extension/src/extension.ts":"d4d48963c45db71226869f3779853b2455f750d7","angizo-extension/src/webview/main.js":"8fd9c0d4aeb993b642f006379733093221a26f79","angizo-extension/test/e2e/suite.js":"c35bf6a5139bd3dc6c6b159f1b6fe87a8c9cfec7","backend/agent/nodes/understand.py":"7a3d9ad4ce0e0ca7b8176c133d019922150415ac","backend/agent/state.py":"0108ee0943176a32c1982088a309404e6ce38679","backend/api/handsfree.py":"0d8d0a122a149fb1ccea6131d4a95d92a86f7333","backend/api/ws.py":"dd3ea50a517663cd25ea8d13a69623ed68b88462","backend/requirements.txt":"593f71e6981ffc4dd7fb3b023bba9e57da6599e1","backend/tests/conftest.py":"a48eac62212255b9315ff57f072069a0a96d8dfb","backend/tests/test_handsfree.py":"f13336794b2199df083266c39a44eb1e60a34836","backend/tests/test_memory.py":"56f4ea5e5a35deedefb8e90761717d1e92120fdb","backend/tests/test_mic_users.py":"8c5db7716e5c392a2aafcb8e40059a2662d5e7a3","backend/tools/gemini_llm.py":"d1abfa5035fbc9d67a30006d21ef48416271538c","backend/tools/memory.py":"76169846fc456241fb5f179a4f1de8b32d371fcc","backend/tools/mic_users.py":"c7b49c608a976cb262c0e6e36b9b2ef61de8ae3d","backend/tools/wake.py":"fb597a45d1f2577dcbb0019beb67d5ca747b0c64"},"digest":"479b58009de443434c99dbc3654a557db684226ac4cb4128b31f88edc204448f"}
+}
