@@ -141,7 +141,8 @@ def test_copilot_summary_describes_the_inserted_code(ws, fake_llm):
                   "code_snippet": "def charge(amount, card):\n    return gateway.charge(card, amount)\n"})
     msg = next_result(ws)
 
-    sent = next(p for p in fake_llm.prompts if "Copilot just inserted this code" in p)
+    sent = next(p for p in fake_llm.prompts if "just added this code" in p)
+    assert "Copilot" not in sent  # the edit may come from any tool
     assert "def charge(amount, card)" in sent
     assert msg["narration"] == (
         "Adds a charge function that validates the amount and calls the payment gateway. No errors in payment.py."
@@ -151,17 +152,35 @@ def test_copilot_summary_describes_the_inserted_code(ws, fake_llm):
 def test_copilot_summary_without_code_reports_lines_and_errors(ws):
     ws.send_json({"type": "copilot_observer_event", "event_type": "copilot_complete",
                   "file": "a/b/payment.py", "lines_added": 1, "error_count": 2})
-    assert next_result(ws)["narration"] == "Copilot added 1 line to payment.py, 2 errors."
+    assert next_result(ws)["narration"] == "1 line added to payment.py, 2 errors."
 
 
-@pytest.mark.parametrize("by_ai, expected", [
-    (True, "Copilot created new file payment.py."),
-    (False, "New file payment.py created."),
-])
-def test_new_file_wording_depends_on_who_made_it(ws, by_ai, expected):
+@pytest.mark.parametrize("by_ai", [True, False])
+def test_new_file_names_no_tool(ws, by_ai):
     ws.send_json({"type": "copilot_observer_event", "event_type": "file_created",
                   "file": "src/payment.py", "by_ai": by_ai})
-    assert next_result(ws)["narration"] == expected
+    assert next_result(ws)["narration"] == "New file payment.py created."
+
+
+def test_outside_edit_says_what_changed_and_where(ws, fake_llm):
+    ws.send_json({"type": "copilot_observer_event", "event_type": "outside_edit", "file": "api/ws.py",
+                  "modified_files": ["api/ws.py", "tools/wake.py"], "lines_added": 12, "lines_removed": 3,
+                  "error_count": 0, "code_snippet": "// api/ws.py\ndef charge(amount, card):\n    return 1"})
+    msg = next_result(ws)
+    assert msg["narration"] == (
+        "Changed outside the editor: ws.py and wake.py. Adds a charge function that validates the amount "
+        "and calls the payment gateway. 12 lines added, 3 removed."
+    )
+    sent = next(p for p in fake_llm.prompts if "just added this code" in p)
+    assert "ws.py and wake.py" in sent and "Copilot" not in sent
+
+
+def test_outside_edit_without_code_lists_files_and_counts(ws):
+    ws.send_json({"type": "copilot_observer_event", "event_type": "outside_edit",
+                  "modified_files": ["a.py", "b.py", "c.py", "d.py"], "lines_added": 1, "error_count": 2})
+    assert next_result(ws)["narration"] == (
+        "Changed outside the editor: 4 files, including a.py and b.py. 1 line added. 2 errors."
+    )
 
 
 # ── Spoken yes / no while a commit is waiting ────────────────────────────────

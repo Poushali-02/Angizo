@@ -146,7 +146,7 @@ export class AngizoWsClient extends EventEmitter {
    * code explanation narration on completion via Groq + Sarvam TTS.
    */
   sendObserverEvent(event: {
-    event_type: "copilot_start" | "copilot_complete" | "file_created" | "dependency_updated";
+    event_type: "copilot_start" | "copilot_complete" | "file_created" | "dependency_updated" | "outside_edit";
     file?: string;
     modified_files?: string[];
     created_files?: string[];

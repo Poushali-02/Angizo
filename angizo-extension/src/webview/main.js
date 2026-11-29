@@ -38,7 +38,7 @@
     copilot: '<path d="M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z"/>',
     system: '<circle cx="12" cy="12" r="3"/>',
   };
-  const WHO = { angizo: 'Angizo', you: 'You', error: 'Error', copilot: 'Copilot', system: '' };
+  const WHO = { angizo: 'Angizo', you: 'You', error: 'Error', copilot: 'Code', system: '' };
   // The old feed labels, as kinds of event
   const KIND_OF_TAG = {
     'INPUT COMMAND': 'you',
@@ -380,12 +380,12 @@
     switch (state) {
       case 'generating':
         observerStripEl.style.display = 'flex';
-        observerTextEl.textContent = `Copilot generating in ${extra || '...'}...`;
+        observerTextEl.textContent = `Code coming into ${extra || 'a file'}…`;
         observerStripEl.className = 'observer-strip generating';
         break;
       case 'complete':
         observerStripEl.style.display = 'flex';
-        observerTextEl.textContent = `Copilot done — ${extra || 0} lines added`;
+        observerTextEl.textContent = `Done: ${extra || 0} lines added`;
         observerStripEl.className = 'observer-strip complete';
         setTimeout(() => {
           if (observerStripEl) observerStripEl.style.display = 'none';
@@ -393,7 +393,7 @@
         break;
       case 'file_created':
         observerStripEl.style.display = 'flex';
-        observerTextEl.textContent = `Copilot created file: ${extra || ''}`;
+        observerTextEl.textContent = `New file: ${extra || ''}`;
         observerStripEl.className = 'observer-strip file';
         setTimeout(() => {
           if (observerStripEl) observerStripEl.style.display = 'none';

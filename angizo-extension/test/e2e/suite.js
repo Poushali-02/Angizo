@@ -236,6 +236,47 @@ exports.run = async function run() {
     await vscode.commands.executeCommand("angizo.toggleObserver"); // unmute again
   });
 
+  // --- A tool outside VS Code (Claude Code, an agent, a script) writing files to disk ---
+  const FN = (name) => `\nexport function ${name}(a: number, b: number): number {\n  const total = a + b;\n  return total * 2;\n}\n`;
+  const outsideEdits = () => messages().filter((m) => m.event_type === "outside_edit");
+
+  await check("an outside tool's changes to closed files become one summary, with the added code", async () => {
+    const lib = path.join(root.fsPath, "lib.ts");
+    fs.writeFileSync(lib, "export const version = 1;\n"); // a new file: announced as created
+    await waitFor("lib.ts created", (m) => m.event_type === "file_created" && m.file === "lib.ts");
+    const before = outsideEdits().length;
+    fs.appendFileSync(lib, FN("double"));                                // 4 lines
+    fs.appendFileSync(path.join(root.fsPath, ".gitignore"), "dist/\n");  // 1 line, against git's copy
+    await waitFor("one outside_edit", () => outsideEdits().length > before, 15000);
+    const msg = outsideEdits()[before];
+    assert.deepStrictEqual([...msg.modified_files].sort(), [".gitignore", "lib.ts"]);
+    assert.strictEqual(msg.lines_added, 5);
+    assert.ok(msg.code_snippet.includes("export function double"), msg.code_snippet);
+    await sleep(3500);
+    assert.strictEqual(outsideEdits().length, before + 1, "reported more than once");
+  });
+
+  await check("an outside change to an open file with unsaved edits is reported", async () => {
+    const doc = await vscode.workspace.openTextDocument(file("generated.ts"));
+    const editor = await vscode.window.showTextDocument(doc);
+    await editor.edit((e) => e.insert(new vscode.Position(0, 0), "// "));
+    assert.ok(doc.isDirty);
+    const before = outsideEdits().length;
+    fs.appendFileSync(doc.uri.fsPath, FN("triple"));
+    await waitFor("outside_edit for generated.ts", () => outsideEdits().slice(before).some(
+      (m) => m.modified_files.includes("generated.ts")), 15000);
+  });
+
+  await check("saving a file in VS Code is not reported as an outside change", async () => {
+    const doc = await vscode.workspace.openTextDocument(file("lib.ts"));
+    const editor = await vscode.window.showTextDocument(doc);
+    await editor.edit((e) => e.insert(new vscode.Position(0, 0), "// saved from the editor\n"));
+    const before = outsideEdits().length;
+    await doc.save();
+    await sleep(4500);
+    assert.strictEqual(outsideEdits().length, before);
+  });
+
   console.log("\n[e2e] Results:\n" + results.map((r) => "[e2e]   " + r).join("\n"));
   const failed = results.filter((r) => r.startsWith("✘"));
   if (failed.length) throw new Error(`${failed.length} of ${results.length} checks failed`);

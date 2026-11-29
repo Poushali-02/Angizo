@@ -427,9 +427,7 @@ export function activate(context: vscode.ExtensionContext): AngizoApi {
           event.errorCount ?? 0,
           event.file ?? "unknown"
         );
-        observerHud?.show(
-          `Angizo Observer: Copilot done — ${lines} lines added`
-        );
+        observerHud?.show(`Angizo Observer: ${lines} lines added`);
         observerHud?.scheduleHide();
         currentPanel.postMessage({
           type: "observer_status",
@@ -443,7 +441,7 @@ export function activate(context: vscode.ExtensionContext): AngizoApi {
         observerEarcon?.play("start", currentPanel);
         observerStatusBar?.setGenerating(`New file: ${event.file}`);
         observerHud?.show(
-          event.byAi ? `Angizo Observer: Copilot created ${event.file}` : `Angizo Observer: New file ${event.file}`
+          `Angizo Observer: New file ${event.file}`
         );
         observerHud?.scheduleHide();
         currentPanel.postMessage({
@@ -451,6 +449,17 @@ export function activate(context: vscode.ExtensionContext): AngizoApi {
           state: "file_created",
           file: event.file,
         });
+        break;
+      }
+      case "outside_edit": {
+        const files = event.modifiedFiles ?? [];
+        const lines = event.linesAdded ?? 0;
+        observerEarcon?.play("complete", currentPanel);
+        observerStatusBar?.setComplete(lines, event.errorCount ?? 0, files.join(", "), "outside");
+        observerHud?.show(
+          `Angizo Observer: changed outside the editor: ${files.length === 1 ? files[0] : files.length + " files"}`
+        );
+        observerHud?.scheduleHide();
         break;
       }
       case "dependency_updated": {

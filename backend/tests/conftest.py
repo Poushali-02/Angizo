@@ -152,7 +152,7 @@ class FakeLLM:
             return self.commit_message
         if "code review engine" in prompt:
             return self.review
-        if "Copilot just inserted this code" in prompt:
+        if "just added this code" in prompt:
             return self.copilot_sentence
         if "runtime / compilation error" in prompt:
             return "TypeError on line 1 of app.js. The code reads a property of null."
