@@ -2,6 +2,21 @@
 
 All notable changes to Angizo, newest first. Each entry names the branch it came from; all are merged into `main` through pull requests.
 
+## 2026-11-29: The panel shows what Angizo is doing, not a chat (branch `feat/panel-status-board`)
+
+### Changed
+- **The panel is redrawn as a board, in the cat's style** (thick rounded outlines, VS Code's own theme colours, so light, dark and high-contrast themes work; no web fonts). People using Angizo already have Claude Code or Copilot for chatting, so the panel no longer looks like one. From top to bottom:
+  - **Now:** what Angizo is doing in large type ("Waiting for your yes"), with the key that matters ("Alt+Y for yes, Alt+N for no"). Screen readers announce it. The cat shows here only when it isn't floating over the editor.
+  - **Saying / Last said:** the words Angizo is speaking, so people nearby can follow without sound.
+  - **The yes/no question**, in the only coloured box, with its keys.
+  - **What it noticed:** one line per event (your commands, Angizo's answers, errors, Copilot's edits), each with an icon and the time. **▷ says it again.** The list keeps the last 60 and scrolls by itself.
+  - **Switches:** hands-free, the mic (with its key), and **Type instead** for quiet rooms.
+- Mic housekeeping ("Microphone listening…", "Transcribing…") and raw backend messages no longer fill the feed; the "Now" line shows the state instead.
+
+### Tests
+- The panel's real template and script were rendered in Edge, in dark and light, with and without the floating cat, fed sample messages.
+- End-to-end (VS Code): 14 passed. One earlier run failed two checks because VS Code's TypeScript checker reported the syntax error late; the next run passed.
+
 ## 2026-11-29: The backend speaks, and the panel opens only when asked (branch `feat/backend-voice-panel-toggle`)
 
 ### Changed

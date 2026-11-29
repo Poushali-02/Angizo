@@ -30,31 +30,48 @@
       .replace(/"/g, '&quot;');
   }
 
+  // --- What it noticed: one line per event, newest at the bottom ---
+  const ICONS = {
+    angizo: '<path d="M7 17c-2 0-3-1.5-3-3s1.5-3 3-3 3 1.5 3 3M17 17c2 0 3-1.5 3-3s-1.5-3-3-3-3 1.5-3 3M9 20c1 .7 2 1 3 1s2-.3 3-1M8 8.5L6 4l4 2.5M16 8.5L18 4l-4 2.5"/>',
+    you: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>',
+    error: '<path d="M4 6l5 5-5 5M11 17h8"/>',
+    copilot: '<path d="M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z"/>',
+    system: '<circle cx="12" cy="12" r="3"/>',
+  };
+  const WHO = { angizo: 'Angizo', you: 'You', error: 'Error', copilot: 'Copilot', system: '' };
+  // The old feed labels, as kinds of event
+  const KIND_OF_TAG = {
+    'INPUT COMMAND': 'you',
+    'VOICE COMMAND': 'you',
+    'ANGIZO REASONING': 'angizo',
+    'ERROR ANALYSIS': 'error',
+    'OBSERVER NARRATION': 'copilot',
+    'SYSTEM EVENT': 'system',
+  };
+  const MAX_EVENTS = 60;
+
   function addFeedItem(tag, text, type = 'system') {
-    if (!logEl) return;
+    if (!logEl || !text) return;
+    const kind = KIND_OF_TAG[tag] || (type === 'user' ? 'you' : type === 'assistant' ? 'angizo' : 'system');
+    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const who = WHO[kind];
 
-    const item = document.createElement('article');
-    item.className = 'feed-item ' + type;
-    item.tabIndex = 0; // Screen-reader & keyboard focusable
-
-    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-
-    let tagClass = 'tag-system';
-    if (type === 'user') tagClass = 'tag-user';
-    else if (type === 'assistant') tagClass = 'tag-assistant';
-
-    const accessibleLabel = `${tag} at ${time}: ${text}`;
-    item.setAttribute('aria-label', accessibleLabel);
-
-    item.innerHTML = `
-      <div class="feed-header-row">
-        <span class="feed-tag ${tagClass}">${escapeHtml(tag)}</span>
-        <span class="feed-time">${time}</span>
-      </div>
-      <div class="feed-body">${escapeHtml(text)}</div>
-    `;
+    const item = document.createElement('li');
+    item.className = 'event ' + kind;
+    item.tabIndex = 0;
+    item.setAttribute('aria-label', `${who ? who + ': ' : ''}${text}, at ${time}`);
+    const replay = kind === 'you' || kind === 'system' ? '' :
+      '<button class="replay" type="button" aria-label="Say it again" title="Say it again">' +
+      '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></button>';
+    item.innerHTML =
+      `<span class="icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS[kind]}</svg></span>` +
+      `<div class="body"><div>${who ? `<span class="who">${who}:</span> ` : ''}${escapeHtml(text)}</div>` +
+      `<div class="when">${time}</div></div>${replay}`;
+    const btn = item.querySelector('.replay');
+    if (btn) btn.addEventListener('click', () => vscode.postMessage({ type: 'say_again', text }));
 
     logEl.appendChild(item);
+    while (logEl.children.length > MAX_EVENTS) logEl.removeChild(logEl.firstChild);
     logEl.scrollTop = logEl.scrollHeight;
   }
 
@@ -63,11 +80,9 @@
     const str = String(msg).trim();
 
     if (str.startsWith('Sent text:')) {
-      const clean = str.replace(/^Sent text:\s*/, '');
-      addFeedItem('INPUT COMMAND', clean, 'user');
+      addFeedItem('INPUT COMMAND', str.replace(/^Sent text:\s*/, ''), 'user');
     } else if (str.startsWith('Transcribed:')) {
-      const clean = str.replace(/^Transcribed:\s*/, '');
-      addFeedItem('VOICE COMMAND', clean, 'user');
+      addFeedItem('VOICE COMMAND', str.replace(/^Transcribed:\s*/, ''), 'user');
     } else if (str.startsWith('Backend:')) {
       const clean = str.replace(/^Backend:\s*/, '');
       if (clean.startsWith('Workspace set to') || clean.startsWith('WebSocket') || clean.startsWith('Connected') || clean.startsWith('Session')) {
@@ -75,11 +90,20 @@
       } else {
         addFeedItem('ANGIZO REASONING', clean, 'assistant');
       }
-    } else if (str.startsWith('Audio playback notice:') || str.startsWith('Audio narration received')) {
-      return;
     } else {
-      addFeedItem('SYSTEM EVENT', str, 'system');
+      // Mic and audio housekeeping: the cat and the "Now" line already show it
+      console.log('[Angizo panel]', str);
     }
+  }
+
+  // --- What Angizo is saying, for people around who can't hear it ---
+  const sayingEl = document.getElementById('saying');
+  const sayingLabelEl = document.getElementById('sayingLabel');
+  const sayingTextEl = document.getElementById('sayingText');
+  function showSaying(text, append) {
+    if (!sayingEl || !sayingTextEl || !text) return;
+    sayingTextEl.textContent = append && sayingTextEl.textContent ? `${sayingTextEl.textContent} ${text}` : text;
+    sayingEl.hidden = false;
   }
 
   // --- Zero Dead-Air Processing Audio Ticker ---
@@ -284,13 +308,15 @@
   // --- The cat: a picture of what Angizo is doing (decorative; everything is also spoken) ---
   const catEl = document.getElementById('cat');
   const catCaptionEl = document.getElementById('catCaption');
+  const catHintEl = document.getElementById('catHint');
+  // [what it is doing, the key that matters now]
   const CAT_CAPTIONS = {
-    idle: 'Asleep. Press Ctrl+Alt+Space to talk.',
-    listening: 'Listening… stop talking and I will stop too.',
-    thinking: 'Thinking…',
-    speaking: 'Talking. Ctrl+Alt+Space cuts me off.',
-    waiting: 'Waiting for your yes: Alt+Y, or Alt+N for no.',
-    error: 'Something went wrong.',
+    idle: ['Ready', 'Ctrl+Alt+Space to talk, Ctrl+Alt+H for hands-free'],
+    listening: ['Listening…', 'Stop talking and I stop too'],
+    thinking: ['Thinking…', ''],
+    speaking: ['Talking', 'Ctrl+Alt+Space cuts me off'],
+    waiting: ['Waiting for your yes', 'Alt+Y for yes, Alt+N for no'],
+    error: ['Something went wrong', ''],
   };
   // Hands-free hearing: 'off', 'waiting' (for the wake phrase) or 'unavailable'
   let hearingPhrase = 'Hey Angizo';
@@ -310,8 +336,8 @@
       hearBtn.setAttribute('aria-label', `${text}. Control Alt H switches it.`);
     }
     CAT_CAPTIONS.idle = state === 'waiting'
-      ? `Listening for "${hearingPhrase}". Ctrl+Alt+H turns hearing off.`
-      : 'Asleep. Press Ctrl+Alt+Space to talk, or Ctrl+Alt+H for hands-free.';
+      ? [`Listening for "${hearingPhrase}"`, 'Ctrl+Alt+H turns hearing off']
+      : ['Ready', 'Ctrl+Alt+Space to talk, Ctrl+Alt+H for hands-free'];
     if (catEl) catEl.removeAttribute('data-state'); // refresh the caption now
     updateCat();
   }
@@ -321,7 +347,7 @@
 
   function flashCatError(caption, ms) {
     catErrorUntil = Date.now() + (ms || 1600);
-    CAT_CAPTIONS.error = caption || 'Something went wrong.';
+    CAT_CAPTIONS.error = ['Something went wrong', caption || ''];
     if (catEl) catEl.removeAttribute('data-state'); // show the new caption even if already in error
     updateCat();
   }
@@ -339,7 +365,11 @@
     const state = catState();
     if (catEl.getAttribute('data-state') !== state) {
       catEl.setAttribute('data-state', state);
-      if (catCaptionEl) catCaptionEl.textContent = CAT_CAPTIONS[state];
+      const [title, hint] = CAT_CAPTIONS[state];
+      if (catCaptionEl) catCaptionEl.textContent = title;
+      if (catHintEl) catHintEl.textContent = hint;
+      // "Saying" while it talks, "Last said" after
+      if (sayingLabelEl) sayingLabelEl.textContent = state === 'speaking' ? 'Saying' : 'Last said';
     }
   }
   setInterval(updateCat, 250);
@@ -679,6 +709,7 @@
         if (confirmArea) confirmArea.style.display = 'none';
         if (payload.status === 'failure' || payload.status === 'error') flashCatError();
         log('Backend: ' + payload.detail);
+        showSaying(payload.spoken_text || payload.detail);
         // audio_base64 holds the first sentence; the rest follows as 'agent_continuation'
         playAudioNarration(payload.audio_base64, payload.spoken_text || payload.detail, 0, payload.audio_stream);
       } else if (payload.type === 'confirmation_request') {
@@ -690,16 +721,19 @@
           confirmPrompt.textContent = payload.prompt;
           confirmArea.style.display = 'block';
         }
+        // The question is in its own card: "Last said" keeps the line before it
         playAudioNarration(payload.audio_base64, payload.spoken_text || payload.prompt, 0, payload.audio_stream);
       } else if (payload.type === 'ack') {
         // Instant acknowledgement of a command, then keep ticking until the answer arrives
         if (confirmArea) confirmArea.style.display = 'none';
+        showSaying(payload.text);
         playAudioNarration(payload.audio_base64, payload.text);
         if (!pendingRequestTicker) {
           pendingRequestTicker = setInterval(() => playEarcon('tick'), 1800);
         }
       } else if (payload.type === 'audio_narration' && payload.channel === 'agent_continuation') {
         // The rest of a reply whose text is already in the feed: just play it
+        showSaying(payload.narration, true);
         playAudioNarration(payload.audio_base64, payload.narration, 0, payload.audio_stream);
       } else if (payload.type === 'barge_in') {
         // The wake phrase was heard: stop talking and listen
@@ -712,9 +746,11 @@
         SpeechStreams.receive(payload);
       } else if (payload.type === 'audio_narration') {
         stopProcessingAudio();
-        const channelLabel = payload.channel === 'manual_observer' ? 'ERROR ANALYSIS' : 'OBSERVER NARRATION';
+        const channelLabel = payload.channel === 'manual_observer' ? 'ERROR ANALYSIS'
+          : payload.channel === 'greeting' ? 'ANGIZO REASONING' : 'OBSERVER NARRATION';
         if (payload.narration) {
           addFeedItem(channelLabel, payload.narration, 'assistant');
+          showSaying(payload.narration);
         }
         // Play cloud TTS audio (female Sarvam/ElevenLabs) — DO NOT also call speakText
         playAudioNarration(payload.audio_base64, payload.narration);
@@ -723,8 +759,10 @@
         if (payload.detail) {
           addFeedItem('SYSTEM EVENT', payload.detail, 'system');
         }
-      } else {
-        log('Backend: ' + JSON.stringify(payload));
+      } else if (payload.type === 'speech_status') {
+        // The backend is talking or stopped: the extension already sets the cat's state
+      } else if (payload.type !== 'workspace_ack') {
+        console.log('[Angizo panel] unhandled message', payload.type);
       }
     }
   });

@@ -129,6 +129,10 @@ export function activate(context: vscode.ExtensionContext): AngizoApi {
       if (msg && msg.type === "speech_start") mood.panelSpeech(true);
       else if (msg && msg.type === "speech_done") mood.panelSpeech(false);
       else if (msg && msg.type === "confirm_response") mood.answered();
+      // The panel's "Say it again" button: the backend (or the panel) says the line again
+      else if (msg && msg.type === "say_again" && typeof (msg as { text?: unknown }).text === "string") {
+        angizoView.postMessage({ type: "speak_text", text: (msg as { text: string }).text });
+      }
     }),
     // The cat belongs to this VS Code window: it hides while another app is in front
     vscode.window.onDidChangeWindowState((e) => catOverlay.setVisible(e.focused)),
@@ -634,1303 +638,209 @@ function getWebviewContent(
     "
   >
 
-  <title>Angizo AI Assistant</title>
+  <title>Angizo</title>
 
-  <link
-    rel="preconnect"
-    href="https://fonts.googleapis.com"
-  >
-
-  <link
-    rel="preconnect"
-    href="https://fonts.googleapis.com"
-    crossorigin
-  >
-
-  <link
-    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-    rel="stylesheet"
-  >
 
   <style>
-
-    /* =====================================
-       ROOT
-    ===================================== */
-
+    /* ===== The panel: what Angizo is doing, drawn like the cat (thick rounded outlines).
+       Every colour comes from the VS Code theme, so light, dark and high contrast all work. ===== */
+    *, *::before, *::after { box-sizing: border-box; }
     :root {
-
-      --nc-accent-indigo: #6366f1;
-
-      --nc-accent-purple: #8b5cf6;
-
-      --nc-accent-emerald: #10b981;
-
-      --nc-font-ui:
-        'Plus Jakarta Sans',
-        var(--vscode-font-family),
-        -apple-system,
-        BlinkMacSystemFont,
-        'Segoe UI',
-        Roboto,
-        sans-serif;
-
-      --nc-font-mono:
-        'JetBrains Mono',
-        var(--vscode-editor-font-family),
-        'Fira Code',
-        Consolas,
-        monospace;
+      --ink: var(--vscode-foreground);
+      --muted: var(--vscode-descriptionForeground);
+      --paper: var(--vscode-sideBar-background, var(--vscode-editor-background));
+      --soft: var(--vscode-editorWidget-background, var(--vscode-input-background));
+      --warn: var(--vscode-editorWarning-foreground, #cca700);
+      --bad: var(--vscode-errorForeground, #f48771);
+      --good: var(--vscode-testing-iconPassed, #73c991);
+      --line: 2px solid var(--ink);
     }
-
-    /* =====================================
-       RESET
-    ===================================== */
-
-    * {
-
-      box-sizing: border-box;
-
-      margin: 0;
-
-      padding: 0;
-    }
-
-    /* =====================================
-       BODY
-    ===================================== */
-
+    html, body { margin: 0; padding: 0; }
     body {
-
-      margin: 0;
-
-      padding: 0;
-
-      height: 100vh;
-
-      overflow: hidden;
-
-      background:
-        var(
-          --vscode-sideBar-background,
-          #0f172a
-        );
-
-      color:
-        var(
-          --vscode-foreground,
-          #e2e8f0
-        );
-
-      font-family: var(--nc-font-ui);
-
-      font-size: 13px;
-
-      line-height: 1.5;
-
-      -webkit-font-smoothing: antialiased;
-    }
-
-    /* =====================================
-       APP
-    ===================================== */
-
-    .app {
-
-      height: 100vh;
-
-      display: flex;
-
-      flex-direction: column;
-
-      background:
-        radial-gradient(
-          circle at 50% 0%,
-          rgba(99, 102, 241, 0.08) 0%,
-          transparent 65%
-        );
-    }
-
-    /* =====================================
-       HEADER
-    ===================================== */
-
-    .header {
-
-      height: 54px;
-
-      display: flex;
-
-      align-items: center;
-
-      justify-content: space-between;
-
-      padding: 0 16px;
-
-      border-bottom:
-        1px solid
-        var(
-          --vscode-panel-border,
-          rgba(255, 255, 255, 0.08)
-        );
-
-      background:
-        var(
-          --vscode-editor-background,
-          rgba(15, 23, 42, 0.85)
-        );
-
-      backdrop-filter: blur(12px);
-
-      position: relative;
-
-      z-index: 10;
-    }
-
-    .brand {
-
-      display: flex;
-
-      align-items: center;
-
-      gap: 10px;
-    }
-
-    .logo-badge {
-
-      width: 32px;
-
-      height: 32px;
-
-      display: flex;
-
-      align-items: center;
-
-      justify-content: center;
-
-      border-radius: 8px;
-
-      background:
-        linear-gradient(
-          135deg,
-          #6366f1 0%,
-          #8b5cf6 100%
-        );
-
-      color: #ffffff;
-
-      box-shadow:
-        0 0 12px
-        rgba(99, 102, 241, 0.4);
-    }
-
-    .logo-badge svg {
-
-      width: 18px;
-
-      height: 18px;
-
-      fill: currentColor;
-    }
-
-    .brand-info {
-
-      display: flex;
-
-      flex-direction: column;
-    }
-
-    .brand-title-row {
-
-      display: flex;
-
-      align-items: center;
-
-      gap: 6px;
-    }
-
-    .brand-name {
-
-      font-size: 13px;
-
-      font-weight: 700;
-
-      letter-spacing: -0.2px;
-
-      background:
-        linear-gradient(
-          135deg,
-          #ffffff 0%,
-          #cbd5e1 100%
-        );
-
-      -webkit-background-clip: text;
-
-      -webkit-text-fill-color: transparent;
-    }
-
-    .brand-subtitle {
-
-      font-size: 10px;
-
-      color:
-        var(
-          --vscode-descriptionForeground,
-          #94a3b8
-        );
-
-      font-weight: 500;
-    }
-
-    /* =====================================
-       CONNECTION
-    ===================================== */
-
-    .connection {
-
-      display: flex;
-
-      align-items: center;
-
-      gap: 6px;
-
-      padding: 4px 10px;
-
-      border-radius: 20px;
-
-      background:
-        rgba(16, 185, 129, 0.1);
-
-      border:
-        1px solid
-        rgba(16, 185, 129, 0.25);
-
-      color: #34d399;
-
-      font-size: 10px;
-
-      font-weight: 600;
-    }
-
-    .connection-dot {
-
-      width: 6px;
-
-      height: 6px;
-
-      border-radius: 50%;
-
-      background: #10b981;
-
-      box-shadow:
-        0 0 8px #10b981;
-
-      animation:
-        pulse-dot
-        2s
-        infinite
-        ease-in-out;
-    }
-
-    @keyframes pulse-dot {
-
-      0%,
-      100% {
-
-        opacity: 1;
-
-        transform: scale(1);
-      }
-
-      50% {
-
-        opacity: 0.4;
-
-        transform: scale(0.85);
-      }
-    }
-
-    /* =====================================
-       MAIN
-    ===================================== */
-
-    .main {
-
-      flex: 1;
-
-      min-height: 0;
-
-      display: flex;
-
-      flex-direction: column;
-
-      gap: 14px;
-
-      padding: 14px 16px;
-    }
-
-    /* =====================================
-       SECTION HEADER
-    ===================================== */
-
-    .section-header {
-
-      display: flex;
-
-      align-items: center;
-
-      justify-content: space-between;
-
-      margin-bottom: 6px;
-    }
-
-    .section-title {
-
-      color:
-        var(
-          --vscode-descriptionForeground,
-          #94a3b8
-        );
-
-      font-size: 10px;
-
-      font-weight: 700;
-
-      letter-spacing: 0.8px;
-
-      text-transform: uppercase;
-
-      display: flex;
-
-      align-items: center;
-
-      gap: 6px;
-    }
-
-    .section-title svg {
-
-      width: 12px;
-
-      height: 12px;
-
-      fill: currentColor;
-
-      opacity: 0.7;
-    }
-
-    /* =====================================
-       VOICE CARD
-    ===================================== */
-
-    .voice-card {
-
-      padding: 14px 16px;
-
-      border:
-        1px solid
-        var(
-          --vscode-panel-border,
-          rgba(255, 255, 255, 0.08)
-        );
-
-      border-radius: 10px;
-
-      background:
-        var(
-          --vscode-editor-background,
-          rgba(30, 41, 59, 0.5)
-        );
-
-      backdrop-filter: blur(8px);
-
-      box-shadow:
-        0 4px 20px
-        rgba(0, 0, 0, 0.15);
-    }
-
-    .voice-row {
-
-      display: flex;
-
-      align-items: center;
-
-      justify-content: space-between;
-
-      gap: 12px;
-    }
-
-    .voice-info {
-
-      display: flex;
-
-      align-items: center;
-
-      gap: 12px;
-    }
-
-    /* =====================================
-       MICROPHONE
-    ===================================== */
-
-    .mic-btn {
-
-      width: 44px;
-
-      height: 44px;
-
-      display: flex;
-
-      align-items: center;
-
-      justify-content: center;
-
-      border:
-        1px solid
-        rgba(99, 102, 241, 0.3);
-
-      border-radius: 10px;
-
-      background:
-        linear-gradient(
-          135deg,
-          rgba(99, 102, 241, 0.15),
-          rgba(139, 92, 246, 0.15)
-        );
-
-      color: #a5b4fc;
-
-      cursor: pointer;
-
-      font-size: 18px;
-
-      outline: none;
-    }
-
-    .mic-btn:hover {
-
-      border-color: #6366f1;
-
-      color: #ffffff;
-    }
-
-    .mic-btn.recording {
-
-      background:
-        linear-gradient(
-          135deg,
-          #ef4444,
-          #dc2626
-        ) !important;
-
-      color: #ffffff !important;
-
-      animation:
-        pulse-ring
-        1.5s
-        infinite
-        ease-in-out;
-    }
-
-    @keyframes pulse-ring {
-
-      0% {
-
-        box-shadow:
-          0 0 0 0
-          rgba(239, 68, 68, 0.6);
-      }
-
-      70% {
-
-        box-shadow:
-          0 0 0 12px
-          rgba(239, 68, 68, 0);
-      }
-
-      100% {
-
-        box-shadow:
-          0 0 0 0
-          rgba(239, 68, 68, 0);
-      }
-    }
-
-    .voice-text {
-
-      display: flex;
-
-      flex-direction: column;
-
-      gap: 2px;
-    }
-
-    .voice-title {
-
-      font-size: 13px;
-
-      font-weight: 600;
-
-      color:
-        var(
-          --vscode-foreground,
-          #f1f5f9
-        );
-    }
-
-    .voice-description {
-
-      color:
-        var(
-          --vscode-descriptionForeground,
-          #94a3b8
-        );
-
-      font-size: 11px;
-    }
-
-    /* =====================================
-       AUDIO CONTROL AREA
-    ===================================== */
-
-    .audio-controls {
-
-      display: flex;
-
-      align-items: center;
-
-      gap: 6px;
-    }
-
-    .audio-btn {
-
-      display: none;
-
-      align-items: center;
-
-      justify-content: center;
-
-      min-width: 64px;
-
-      height: 28px;
-
-      padding: 0 10px;
-
-      border-radius: 6px;
-
-      border:
-        1px solid
-        rgba(255, 255, 255, 0.1);
-
-      background:
-        rgba(255, 255, 255, 0.05);
-
-      color:
-        var(
-          --vscode-foreground,
-          #cbd5e1
-        );
-
-      font-size: 10px;
-
-      font-weight: 600;
-
-      cursor: pointer;
-
-      transition: all 0.2s ease;
-    }
-
-    .audio-btn:hover {
-
-      background:
-        rgba(99, 102, 241, 0.2);
-
-      border-color:
-        rgba(99, 102, 241, 0.5);
-    }
-
-    .audio-btn.visible {
-      display: inline-flex;
-    }
-
-    #pauseAudioBtn {
-      background: rgba(245, 158, 11, 0.12);
-      color: #fbbf24;
-      border-color: rgba(245, 158, 11, 0.3);
-    }
-
-    #pauseAudioBtn:hover {
-      background: rgba(245, 158, 11, 0.25);
-      border-color: rgba(245, 158, 11, 0.5);
-    }
-
-    #resumeAudioBtn {
-      background: rgba(16, 185, 129, 0.12);
-      color: #34d399;
-      border-color: rgba(16, 185, 129, 0.3);
-    }
-
-    #resumeAudioBtn:hover {
-      background: rgba(16, 185, 129, 0.25);
-      border-color: rgba(16, 185, 129, 0.5);
-    }
-
-    #stopAudioBtn {
-      background: rgba(239, 68, 68, 0.12);
-      color: #f87171;
-      border-color: rgba(239, 68, 68, 0.3);
-    }
-
-    #stopAudioBtn:hover {
-      background: rgba(239, 68, 68, 0.25);
-      border-color: rgba(239, 68, 68, 0.5);
-    }
-
-    /* =====================================
-       AUDIO PULSE
-    ===================================== */
-
-    .audio-pulse {
-      display: none;
-      align-items: center;
-      gap: 3px;
-      height: 26px;
-      padding: 0 8px;
-      border-radius: 6px;
-      background: rgba(16, 185, 129, 0.12);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      box-shadow: 0 0 10px rgba(16, 185, 129, 0.15);
-    }
-
-    .audio-pulse.active {
-      display: flex;
-    }
-
-    .audio-pulse span {
-      width: 3px;
-      height: 8px;
-      border-radius: 3px;
-      background: #34d399;
-      box-shadow: 0 0 4px #34d399;
-      animation:
-        audio-wave
-        0.7s
-        infinite
-        ease-in-out;
-    }
-
-    .audio-pulse span:nth-child(2) {
-
-      animation-delay: 0.15s;
-    }
-
-    .audio-pulse span:nth-child(3) {
-
-      animation-delay: 0.3s;
-    }
-
-    .audio-pulse span:nth-child(4) {
-
-      animation-delay: 0.45s;
-    }
-
-    .audio-pulse span:nth-child(5) {
-
-      animation-delay: 0.6s;
-    }
-
-    @keyframes audio-wave {
-
-      0%,
-      100% {
-
-        height: 6px;
-
-        opacity: 0.5;
-      }
-
-      50% {
-
-        height: 18px;
-
-        opacity: 1;
-      }
-    }
-
-    /* =====================================
-       STATUS
-    ===================================== */
-
-    #status {
-
-      padding: 4px 10px;
-
-      border-radius: 6px;
-
-      background:
-        var(
-          --vscode-badge-background,
-          rgba(255, 255, 255, 0.06)
-        );
-
-      color:
-        var(
-          --vscode-badge-foreground,
-          #cbd5e1
-        );
-
-      font-size: 10px;
-
-      font-weight: 600;
-
-      border:
-        1px solid
-        var(
-          --vscode-panel-border,
-          rgba(255, 255, 255, 0.05)
-        );
-    }
-
-    #status.listening {
-
-      background:
-        rgba(16, 185, 129, 0.15);
-
-      color: #34d399;
-
-      border-color:
-        rgba(16, 185, 129, 0.3);
-    }
-
-    /* =====================================
-       COMMAND PALETTE
-    ===================================== */
-
-    .command-section {
-
-      display: flex;
-
-      flex-direction: column;
-
-      gap: 8px;
-    }
-
-    .input-row {
-
-      display: flex;
-
-      gap: 8px;
-    }
-
-    .input-wrapper {
-
-      flex: 1;
-
-      position: relative;
-
-      display: flex;
-
-      align-items: center;
-    }
-
-    .input-prefix {
-
-      position: absolute;
-
-      left: 10px;
-
-      color:
-        var(
-          --vscode-descriptionForeground,
-          #64748b
-        );
-
-      pointer-events: none;
-
-      font-family: var(--nc-font-mono);
-
-      font-size: 12px;
-    }
-
-    #textInput {
-
-      width: 100%;
-
-      padding:
-        9px
-        12px
-        9px
-        26px;
-
-      border:
-        1px solid
-        var(
-          --vscode-input-border,
-          rgba(255, 255, 255, 0.1)
-        );
-
-      border-radius: 8px;
-
-      outline: none;
-
-      background:
-        var(
-          --vscode-input-background,
-          rgba(15, 23, 42, 0.6)
-        );
-
-      color:
-        var(
-          --vscode-input-foreground,
-          #f8fafc
-        );
-
-      font-family: var(--nc-font-mono);
-
-      font-size: 12px;
-    }
-
-    #textInput:focus {
-
-      border-color:
-        var(
-          --vscode-focusBorder,
-          #6366f1
-        );
-
-      box-shadow:
-        0 0 0 2px
-        rgba(99, 102, 241, 0.2);
-    }
-
-    #sendBtn {
-
-      padding: 0 16px;
-
-      border: none;
-
-      border-radius: 8px;
-
-      background:
-        linear-gradient(
-          135deg,
-          #6366f1,
-          #4f46e5
-        );
-
-      color: #ffffff;
-
-      cursor: pointer;
-
-      font-size: 12px;
-
-      font-weight: 600;
-    }
-
-    /* =====================================
-       CONFIRMATION
-    ===================================== */
-
-    #confirmArea {
-
-      display: none;
-
-      padding: 12px 14px;
-
-      border:
-        1px solid
-        rgba(245, 158, 11, 0.4);
-
-      border-radius: 8px;
-
-      background:
-        rgba(245, 158, 11, 0.08);
-    }
-
-    .confirm-header {
-
-      margin-bottom: 6px;
-
-      font-weight: 700;
-
-      font-size: 11px;
-
-      color: #fbbf24;
-    }
-
-    #confirmPrompt {
-
-      margin-bottom: 10px;
-
-      font-size: 12px;
-    }
-
-    .confirm-buttons {
-
-      display: flex;
-
-      gap: 8px;
-    }
-
-    .confirm-buttons button {
-
-      padding: 6px 14px;
-
-      border: none;
-
-      border-radius: 6px;
-
-      cursor: pointer;
-
-      font-size: 11px;
-
-      font-weight: 600;
-    }
-
-    #yesBtn {
-
-      background: #10b981;
-
-      color: #ffffff;
-    }
-
-    #noBtn {
-
-      background:
-        rgba(255, 255, 255, 0.1);
-
-      color:
-        var(
-          --vscode-foreground,
-          #e2e8f0
-        );
-    }
-
-    /* =====================================
-       ACTIVITY FEED
-    ===================================== */
-
-    .activity {
-
-      flex: 1;
-
-      min-height: 0;
-
-      display: flex;
-
-      flex-direction: column;
-
-      gap: 6px;
-    }
-
-    .live {
-
-      color: #38bdf8;
-
-      font-size: 9px;
-
-      font-weight: 700;
-
-      letter-spacing: 0.8px;
-
-      padding: 2px 6px;
-
-      border-radius: 4px;
-
-      background:
-        rgba(56, 189, 248, 0.1);
-
-      border:
-        1px solid
-        rgba(56, 189, 248, 0.2);
-    }
-
-    .feed-container {
-
-      flex: 1;
-
-      min-height: 0;
-
-      overflow-y: auto;
-
-      display: flex;
-
-      flex-direction: column;
-
-      gap: 8px;
-
-      padding: 10px;
-
-      border:
-        1px solid
-        var(
-          --vscode-panel-border,
-          rgba(255, 255, 255, 0.08)
-        );
-
-      border-radius: 8px;
-
-      background:
-        var(
-          --vscode-terminal-background,
-          rgba(15, 23, 42, 0.7)
-        );
-
-      font-family: var(--nc-font-mono);
-
-      font-size: 11px;
-    }
-
-    .feed-item {
-
-      display: flex;
-
-      flex-direction: column;
-
-      gap: 4px;
-
-      padding: 8px 10px;
-
-      border-left:
-        3px solid
-        rgba(255, 255, 255, 0.2);
-
-      border-radius: 0;
-
-      background: transparent;
-
-      animation:
-        fadeIn
-        0.15s
-        ease-out;
-    }
-
-    .feed-item:hover {
-
-      background: transparent;
-    }
-
-    .feed-item.user {
-
-      border-left-color: #6366f1;
-
-      background: transparent;
-    }
-
-    .feed-item.assistant {
-
-      border-left-color: #10b981;
-
-      background: transparent;
-    }
-
-    .feed-item.system {
-
-      border-left-color: #8b5cf6;
-
-      background: transparent;
-    }
-
-    .feed-header-row {
-
-      display: flex;
-
-      align-items: center;
-
-      justify-content: space-between;
-
-      gap: 6px;
-    }
-
-    .feed-tag {
-
-      font-size: 9px;
-
-      font-weight: 700;
-
-      letter-spacing: 0.5px;
-
-      padding: 2px 6px;
-
-      border-radius: 4px;
-
-      text-transform: uppercase;
-    }
-
-    .tag-user {
-
-      background:
-        rgba(99, 102, 241, 0.2);
-
-      color: #818cf8;
-    }
-
-    .tag-assistant {
-
-      background:
-        rgba(16, 185, 129, 0.2);
-
-      color: #34d399;
-    }
-
-    .tag-system {
-
-      background:
-        rgba(139, 92, 246, 0.2);
-
-      color: #c084fc;
-    }
-
-    .feed-time {
-
-      color:
-        var(
-          --vscode-descriptionForeground,
-          #64748b
-        );
-
-      font-size: 9px;
-    }
-
-    .feed-body {
-
-      white-space: pre-wrap;
-
-      word-break: break-word;
-
-      color:
-        var(
-          --vscode-terminal-foreground,
-          #cbd5e1
-        );
-    }
-
-    /* =====================================
-       FOOTER
-    ===================================== */
-
-    .footer {
-
-      height: 30px;
-
-      display: flex;
-
-      align-items: center;
-
-      justify-content: space-between;
-
-      padding: 0 14px;
-
-      border-top:
-        1px solid
-        var(
-          --vscode-panel-border,
-          rgba(255, 255, 255, 0.08)
-        );
-
-      background:
-        var(
-          --vscode-editor-background,
-          rgba(15, 23, 42, 0.9)
-        );
-
-      color:
-        var(
-          --vscode-descriptionForeground,
-          #64748b
-        );
-
-      font-size: 10px;
-    }
-
-    .footer-item {
-
-      display: flex;
-
-      align-items: center;
-
-      gap: 5px;
-    }
-
-    .footer-dot {
-
-      width: 5px;
-
-      height: 5px;
-
-      border-radius: 50%;
-
-      background: #6366f1;
-    }
-
-    /* ================= OBSERVER STRIP ================= */
-
-    .observer-strip {
-      display: none;
-      align-items: center;
-      gap: 8px;
-      padding: 7px 12px;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--vscode-font-family);
+      font-size: var(--vscode-font-size, 13px);
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+    .board { display: flex; flex-direction: column; gap: 10px; padding: 12px; height: 100vh; }
+    .board > * { flex-shrink: 0; }
+    .board > .events { flex: 1 1 auto; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    kbd {
+      font-family: var(--vscode-editor-font-family, monospace);
+      font-size: 0.85em;
+      border: 1.5px solid currentColor;
       border-radius: 5px;
-      font-size: 11px;
+      padding: 0 4px;
+      white-space: nowrap;
+    }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    button:focus-visible, .event:focus-visible, summary:focus-visible, input:focus-visible {
+      outline: 2px solid var(--vscode-focusBorder);
+      outline-offset: 2px;
+    }
+
+    /* Now: the cat (hidden while it floats over the editor) and what it is doing */
+    .now { display: flex; align-items: center; gap: 12px; }
+    .now .cat-stage { flex-shrink: 0; padding: 0; }
+    body.floating-cat .now .cat-stage { display: none; }
+    .now-text { min-width: 0; }
+    .label { font-size: 11px; letter-spacing: 0.4px; color: var(--muted); }
+    .now-state { font-size: 18px; font-weight: 600; line-height: 1.25; }
+    .now-hint { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* What Angizo is saying, live, for people around who can't hear it */
+    .saying {
+      border: var(--line);
+      border-radius: 14px;
+      border-top-left-radius: 4px;
+      padding: 8px 11px;
+    }
+    .saying[hidden] { display: none; }
+    .saying .label { display: flex; align-items: center; gap: 4px; margin-bottom: 2px; }
+
+    /* The yes/no question: the only coloured box */
+    .ask {
+      border: 2px solid var(--warn);
+      border-radius: 14px;
+      padding: 9px 11px;
+      background: color-mix(in srgb, var(--warn) 14%, var(--paper));
+    }
+    .ask-title { font-weight: 600; color: var(--warn); margin: 0 0 8px; }
+    .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      border: var(--line);
+      border-radius: 10px;
+      padding: 3px 10px;
       font-weight: 600;
-      transition: background 0.2s ease;
+      background: transparent;
     }
+    .btn.yes { background: var(--ink); color: var(--paper); }
 
-    .observer-strip.generating {
-      background: rgba(0, 255, 255, 0.08);
-      border: 1px solid rgba(0, 255, 255, 0.3);
-      color: #00FFFF;
+    .observer { font-size: 12px; color: var(--muted); padding: 0 2px; }
+
+    /* What it noticed: events, newest at the bottom */
+    .sect {
+      font-size: 11px;
+      font-weight: 400;
+      letter-spacing: 0.4px;
+      color: var(--muted);
+      margin: 2px 0 0;
+      padding-bottom: 3px;
+      border-bottom: var(--line);
     }
-
-    .observer-strip.complete {
-      background: rgba(46, 160, 67, 0.1);
-      border: 1px solid rgba(46, 160, 67, 0.35);
-      color: #3fb950;
+    .events { list-style: none; margin: 0; padding: 0; flex: 1; overflow-y: auto; min-height: 80px; }
+    .events:empty::before {
+      content: "Nothing yet. Errors, Copilot's edits and git actions show up here.";
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 8px 2px;
     }
-
-    .observer-strip.file {
-      background: rgba(56, 139, 253, 0.08);
-      border: 1px solid rgba(56, 139, 253, 0.3);
-      color: #58a6ff;
+    .event {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 7px 2px;
+      border-bottom: 1.5px dashed color-mix(in srgb, var(--muted) 45%, transparent);
     }
-
-    .observer-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: currentColor;
+    .event .icon {
+      width: 26px;
+      height: 26px;
+      border: var(--line);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       flex-shrink: 0;
-      animation: pulse 1.2s infinite;
     }
-
-    .observer-strip.complete .observer-dot,
-    .observer-strip.file .observer-dot {
-      animation: none;
+    .event .body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .event .who { font-weight: 600; }
+    .event .when { font-size: 11px; color: var(--muted); }
+    .event.error .icon, .event.error .who { color: var(--bad); border-color: var(--bad); }
+    .event.you { opacity: 0.85; }
+    .event.system { color: var(--muted); }
+    .event.system .icon { border-color: var(--muted); }
+    .replay {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 4px;
+      border-radius: 6px;
     }
-    /* =====================================
-       ANIMATION
-    ===================================== */
+    .replay:hover { color: var(--ink); }
 
-    @keyframes fadeIn {
-
-      from {
-
-        opacity: 0;
-
-        transform: translateY(3px);
-      }
-
-      to {
-
-        opacity: 1;
-
-        transform: translateY(0);
-      }
+    /* Switches */
+    .controls {
+      border-top: var(--line);
+      padding-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .switch {
+      width: 32px;
+      height: 18px;
+      border: var(--line);
+      border-radius: 10px;
+      position: relative;
+      background: transparent;
+      padding: 0;
+      flex-shrink: 0;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--ink);
+    }
+    .switch[aria-checked="true"] { background: var(--ink); }
+    .switch[aria-checked="true"]::after { left: 16px; background: var(--paper); }
+    .switch.unavailable { opacity: 0.5; }
+    .mic-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: var(--line);
+      border-radius: 12px;
+      padding: 4px 10px;
+      background: transparent;
+    }
+    .mic-btn.recording { background: var(--ink); color: var(--paper); }
+    details.type summary {
+      color: var(--vscode-textLink-foreground);
+      cursor: pointer;
+      font-size: 12px;
+      width: max-content;
+    }
+    .input-row { display: flex; gap: 6px; margin-top: 6px; }
+    .input-row input {
+      flex: 1;
+      min-width: 0;
+      border: var(--line);
+      border-radius: 12px;
+      padding: 5px 10px;
+      background: var(--vscode-input-background);
+      color: var(--vscode-input-foreground);
+      font: inherit;
+    }
+    .input-row button {
+      border: var(--line);
+      border-radius: 12px;
+      padding: 4px 10px;
+      background: transparent;
     }
 
     /* ===== The cat: shows what Angizo is doing. Decorative only (aria-hidden);
        every state is also spoken or played as an earcon. Same pose in every state:
        only the face, ears, paw, tail and the extras change. ===== */
-    body.floating-cat .cat-stage { display: none; } /* the cat floats over the editor instead */
     .cat-stage {
       display: flex;
       flex-direction: column;
@@ -2032,102 +942,17 @@ function getWebviewContent(
     @media (prefers-reduced-motion: reduce) {
       .cat *, .cat { animation: none !important; transition: none !important; }
     }
-
-    /* ===== Sidebar width (about 300 px): wrap rows instead of running off the right edge ===== */
-    *, *::before, *::after { box-sizing: border-box; }
-    .mic-row { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0 4px; }
-    .mic-row .mic-btn { width: 36px; height: 36px; }
-    .app { width: 100%; max-width: 100vw; overflow-x: hidden; }
-    .app > *, .main > *, section, .voice-card, .voice-row, .voice-info, .brand, .brand-info { min-width: 0; max-width: 100%; }
-    .header { gap: 8px; }
-    .connection { white-space: nowrap; flex-shrink: 0; }
-    .voice-row, .audio-controls { flex-wrap: wrap; }
-    .cat-caption { text-align: center; padding: 0 12px; }
-
+    /* In the panel's "Now" row the cat is small, and its little screen says nothing */
+    .now .cat { width: 84px; height: 77px; }
+    .now .cat .term { display: none; }
   </style>
-
 </head>
-
-
 <body>
+  <div class="board">
 
-  <div class="app">
-
-
-    <!-- =================================
-         HEADER
-    ================================= -->
-
-    <header class="header">
-
-      <div class="brand">
-
-        <div class="logo-badge">
-
-          <svg viewBox="0 0 24 24">
-
-            <path
-              d="
-                M12 2a10 10 0 0 1 10 10
-                10 10 0 0 1-10 10
-                A10 10 0 0 1 2 12
-                10 10 0 0 1 12 2
-                m0 2a8 8 0 0 0-8 8
-                8 8 0 0 0 8 8
-                8 8 0 0 0 8-8
-                8 8 0 0 0-8-8
-                m0 3a5 5 0 0 1 5 5
-                c0 1.9-1 3.5-2.5 4.3
-                l-1-.6
-                c1.2-.6 2-1.9 2-3.2
-                a3.5 3.5 0 0 0-3.5-3.5
-                A3.5 3.5 0 0 0 8.5 12
-                c0 1.3.8 2.6 2 3.2
-                l-1 .6
-                C8 15.5 7 13.9 7 12
-                a5 5 0 0 1 5-5z
-              "
-            />
-
-          </svg>
-
-        </div>
-
-
-        <div class="brand-info">
-
-          <div class="brand-title-row">
-
-            <span class="brand-name">
-              Angizo
-            </span>
-
-          </div>
-
-
-          <div class="brand-subtitle">
-
-            AI Voice & Code Agent
-
-          </div>
-
-        </div>
-
-      </div>
-
-
-      <div class="connection">
-
-        <span class="connection-dot"></span>
-
-        Connected
-
-      </div>
-
-    </header>
-
-    <!-- The cat (decorative: screen readers skip it; the state is spoken instead) -->
-    <div class="cat-stage" aria-hidden="true">
+    <!-- Now: what Angizo is doing. The state line is announced to screen readers. -->
+    <section class="now" aria-label="What Angizo is doing">
+      <div class="cat-stage" aria-hidden="true">
       <svg id="cat" class="cat" data-state="idle" viewBox="0 0 240 220" focusable="false">
         <g class="breath">
           <!-- tail: resting, and raised (thinking) -->
@@ -2193,223 +1018,61 @@ function getWebviewContent(
         </g>
         <rect x="42" y="191" width="96" height="5" rx="2.5" fill="#555"/><rect x="42" y="200" width="60" height="5" rx="2.5" fill="#555"/><rect x="106" y="200" width="26" height="5" rx="2.5" fill="#999"/>
       </svg>
-      <div id="catCaption" class="cat-caption">Asleep. Press Ctrl+Alt+Space to talk.</div>
-    </div>
-    <div class="mic-row">
-      <button id="micBtn" class="mic-btn" type="button" aria-pressed="false"
-        title="Start or stop listening (Ctrl+Alt+Space)" aria-label="Microphone: start or stop listening, Control Alt Space">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
-      </button>
-    </div>
+      </div>
+      <div class="now-text">
+        <div class="label">Now</div>
+        <div id="catCaption" class="now-state" role="status" aria-live="polite">Ready</div>
+        <div id="catHint" class="now-hint">Ctrl+Alt+Space to talk</div>
+      </div>
+    </section>
 
+    <!-- What Angizo is saying out loud (or said last) -->
+    <section id="saying" class="saying" aria-label="What Angizo said" hidden>
+      <div class="label" id="sayingLabel">Saying</div>
+      <div id="sayingText"></div>
+    </section>
 
-    <!-- =================================
-         MAIN
-    ================================= -->
+    <!-- The yes/no question, only while one is open -->
+    <section id="confirmArea" class="ask" role="group" aria-labelledby="confirmPrompt" style="display: none">
+      <p id="confirmPrompt" class="ask-title"></p>
+      <div class="btns">
+        <button id="yesBtn" class="btn yes" type="button">Yes <kbd>Alt+Y</kbd></button>
+        <button id="noBtn" class="btn" type="button">No <kbd>Alt+N</kbd></button>
+      </div>
+    </section>
 
-    <main class="main">
+    <div id="observerStrip" class="observer" style="display: none"><span id="observerText"></span></div>
 
+    <!-- What it noticed: one line per event, each can be said again -->
+    <h2 class="sect" id="eventsTitle">What it noticed</h2>
+    <ol id="log" class="events" role="log" aria-live="polite" aria-relevant="additions" aria-labelledby="eventsTitle" tabindex="0"></ol>
 
-      <!-- =================================
-           COMMAND PALETTE
-      ================================= -->
-
-      <section class="command-section">
-
-        <div class="section-header">
-
-          <div class="section-title">
-
-            <svg viewBox="0 0 24 24">
-
-              <path
-                d="
-                  M20 4H4c-1.1 0-1.99.9-1.99 2L2 18
-                  c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6
-                  c0-1.1-.9-2-2-2zm-5 14H4v-4h11v4zm0-5H4V9h11v4zm5 5h-4V9h4v9z
-                "
-              />
-
-            </svg>
-
-            Command Palette
-
-          </div>
-
-        </div>
-
-
+    <!-- Switches -->
+    <section class="controls" aria-label="Controls">
+      <div class="row">
+        <span id="hearLabel">Hands-free: off</span>
+        <button id="hearBtn" class="switch" type="button" role="switch" aria-checked="false"
+          aria-label="Hands-free: off. Control Alt H switches it."></button>
+      </div>
+      <div class="row">
+        <span>Talk</span>
+        <button id="micBtn" class="mic-btn" type="button" aria-pressed="false"
+          title="Start or stop listening (Ctrl+Alt+Space)" aria-label="Microphone: start or stop listening, Control Alt Space">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+          <kbd>Ctrl+Alt+Space</kbd>
+        </button>
+      </div>
+      <details class="type">
+        <summary>Type instead</summary>
         <div class="input-row">
-
-          <div class="input-wrapper">
-
-            <span class="input-prefix">
-
-              >
-
-            </span>
-
-
-            <input
-              type="text"
-              id="textInput"
-              placeholder="e.g. explain this function, run tests..."
-              aria-label="Enter command"
-            >
-
-          </div>
-
-
-          <button
-            id="sendBtn"
-            type="button"
-          >
-
-            Run ↵
-
-          </button>
-
+          <input type="text" id="textInput" placeholder="review my diff" aria-label="Type a command for Angizo">
+          <button id="sendBtn" type="button">Run</button>
         </div>
-
-      </section>
-
-
-      <!-- =================================
-           CONFIRMATION
-      ================================= -->
-
-      <div id="confirmArea">
-
-        <div class="confirm-header">
-
-          ⚠️ Confirmation Required
-
-        </div>
-
-
-        <p id="confirmPrompt"></p>
-
-
-        <div class="confirm-buttons">
-
-          <button id="yesBtn">
-
-            Confirm
-
-          </button>
-
-
-          <button id="noBtn">
-
-            Cancel
-
-          </button>
-
-        </div>
-
-      </div>
-
-
-      <!-- =================================
-           ACTIVITY FEED
-      ================================= -->
-
-      <section
-        class="activity"
-        aria-label="Action and Activity Stream"
-      >
-
-        <div class="section-header">
-
-          <div class="section-title">
-
-            <svg viewBox="0 0 24 24">
-
-              <path
-                d="
-                  M13 3c-4.97 0-9 4.03-9 9H1
-                  l3.89 3.89.07.14L9 12H6
-                  c0-3.87 3.13-7 7-7s7 3.13 7 7
-                  -3.13 7-7 7
-                  c-1.93 0-3.68-.79-4.94-2.06
-                  l-1.42 1.42
-                  C8.27 19.99 10.51 21 13 21
-                  c4.97 0 9-4.03 9-9
-                  s-4.03-9-9-9zm-1 5v5
-                  l4.28 2.54.72-1.21
-                  -3.5-2.08V8H12z
-                "
-              />
-
-            </svg>
-
-            Action & Voice Feed
-
-          </div>
-
-
-          <div class="live">
-
-            LIVE AUDIT
-
-          </div>
-
-        </div>
-
-
-        <div
-          id="log"
-          class="feed-container"
-          role="log"
-          aria-live="polite"
-          aria-relevant="additions"
-          aria-atomic="false"
-          aria-label="Activity Feed Log"
-          tabindex="0"
-        ></div>
-
-      </section>
-
-    </main>
-
-
-    <!-- =================================
-         FOOTER
-    ================================= -->
-
-    <footer class="footer">
-
-      <div class="footer-item">
-
-        <span class="footer-dot"></span>
-
-        <span>
-
-          Angizo Engine v0.1
-
-        </span>
-
-      </div>
-
-
-      <div class="footer-item">
-
-        <span>
-
-          Voice + Diff Intelligence
-
-        </span>
-
-      </div>
-
-    </footer>
+      </details>
+      <div id="status" class="sr-only" aria-live="polite"></div>
+    </section>
 
   </div>
-
-
-  <!-- =================================
-       WEBVIEW CONFIGURATION
-  ================================= -->
 
   <script nonce="${nonce}">
 
