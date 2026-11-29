@@ -1,0 +1,87 @@
+backend/tools/wake.py
+  s_2adf9dde9c0a0e::t_602032ca04249d 18,35
+  s_2adf9dde9c0a0e::t_3e7015efe25d1f 36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "autter_version": "3.9.1",
+  "base_commit_sha": "e66153f9e38801da73719ec546abbed2387ba2d2",
+  "branch": "feat/jarvis-voice-mode",
+  "prompts": {
+    "s_2adf9dde9c0a0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64563ae5-3f51-4e7b-b39d-5a6e8568c454",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Poushali Bhattacharyya <poushalibhattacharyya02@gmail.com>",
+      "messages_url": "cas:3c3183ae8562fb8be1c67e8103b430b36cdd7f28c8403b9581714fcb22d3a93a",
+      "total_additions": 4,
+      "total_deletions": 2,
+      "accepted_lines": 3,
+      "overriden_lines": 0
+    }
+  },
+  "sessions": {
+    "s_2adf9dde9c0a0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64563ae5-3f51-4e7b-b39d-5a6e8568c454",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Poushali Bhattacharyya <poushalibhattacharyya02@gmail.com>",
+      "messages_url": "cas:3c3183ae8562fb8be1c67e8103b430b36cdd7f28c8403b9581714fcb22d3a93a",
+      "stats": {
+        "total_additions": 4,
+        "total_deletions": 2,
+        "accepted_lines": 3,
+        "overriden_lines": 0,
+        "files": {
+          "angizo-extension/src/observer/copilot-watcher.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/manual-watcher.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/observer-hud.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/observer-status-bar.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/terminal-watcher.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/webview/pcm-processor.js": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "backend/tools/wake.py": {
+            "total_additions": 4,
+            "total_deletions": 2,
+            "accepted_lines": 3,
+            "overriden_lines": 0
+          }
+        }
+      }
+    }
+  },
+  "integrity": {"v":1,"commit":"e66153f9e38801da73719ec546abbed2387ba2d2","tree":"a24023a7e9003f2ec439bc45e165b134322cada0","files":{"backend/tools/wake.py":"51297e1552003784325a1307b78c061ca0a05164"},"digest":"95a604f39157d9720eeb77bece22d197c96e64e0cd920f6db0df917fb91e1625"}
+}
