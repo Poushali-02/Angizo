@@ -1,0 +1,9 @@
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "autter_version": "3.9.1",
+  "base_commit_sha": "de8c79f0ed2269bd00cf32d63ed69581d8b74d05",
+  "branch": "fix/atomic-saves",
+  "prompts": {},
+  "integrity": {"v":1,"commit":"de8c79f0ed2269bd00cf32d63ed69581d8b74d05","tree":"2599162e096a7633da2d740b1aa429db75c41b6e","files":{},"digest":"4efb86b48fb2538d4c41705b1d8e284a5aea4ccd9d7d9e27736c0990d4d8ad85"}
+}
