@@ -1,0 +1,160 @@
+CHANGELOG.md
+  s_2adf9dde9c0a0e::t_464b1fb8f12127 5-18
+README.md
+  s_2adf9dde9c0a0e::t_464b1fb8f12127 106-107
+angizo-extension/overlay/cat_overlay.py
+  s_2adf9dde9c0a0e::t_81771610aefca3 1-16,18-175,178-179,181-182,184-185,188-195,197-232,235-277,283-308
+  s_2adf9dde9c0a0e::t_bbf34af967e70b 17,176-177,180,183,186-187,196,233-234
+  s_2adf9dde9c0a0e::t_82296ca26204f8 278-282
+angizo-extension/package.json
+  s_2adf9dde9c0a0e::t_68bdd7e4d77274 67-74,131-140
+angizo-extension/src/cat-overlay.ts
+  s_2adf9dde9c0a0e::t_86c64b61ad9d27 1-145
+angizo-extension/src/extension.ts
+  s_2adf9dde9c0a0e::t_68bdd7e4d77274 25,77-110,194-197,1855
+angizo-extension/src/webview/main.js
+  s_2adf9dde9c0a0e::t_68bdd7e4d77274 339,608-609
+angizo-extension/test/e2e/run.js
+  s_2adf9dde9c0a0e::t_9d9d223a373298 102-106
+backend/tests/test_cat_overlay.py
+  s_2adf9dde9c0a0e::t_5427a2a55dff1a 1-60
+scripts/render_cat_frames.py
+  s_2adf9dde9c0a0e::t_d722a0f4002918 1-112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "autter_version": "3.9.1",
+  "base_commit_sha": "bcd2cbb6a4b64ff69b7fc39e491818525a5b21d8",
+  "branch": "feat/floating-cat",
+  "prompts": {
+    "s_2adf9dde9c0a0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64563ae5-3f51-4e7b-b39d-5a6e8568c454",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Poushali Bhattacharyya <poushalibhattacharyya02@gmail.com>",
+      "messages_url": "cas:f46877d038116d7efe4e67640a7287bd7af8a73da3492021bcf249d5455a508b",
+      "total_additions": 733,
+      "total_deletions": 46,
+      "accepted_lines": 707,
+      "overriden_lines": 0
+    }
+  },
+  "sessions": {
+    "s_2adf9dde9c0a0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64563ae5-3f51-4e7b-b39d-5a6e8568c454",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Poushali Bhattacharyya <poushalibhattacharyya02@gmail.com>",
+      "messages_url": "cas:f46877d038116d7efe4e67640a7287bd7af8a73da3492021bcf249d5455a508b",
+      "stats": {
+        "total_additions": 733,
+        "total_deletions": 46,
+        "accepted_lines": 707,
+        "overriden_lines": 0,
+        "files": {
+          "CHANGELOG.md": {
+            "total_additions": 14,
+            "total_deletions": 0,
+            "accepted_lines": 14,
+            "overriden_lines": 0
+          },
+          "README.md": {
+            "total_additions": 2,
+            "total_deletions": 1,
+            "accepted_lines": 2,
+            "overriden_lines": 0
+          },
+          "angizo-extension/overlay/cat_overlay.py": {
+            "total_additions": 334,
+            "total_deletions": 26,
+            "accepted_lines": 308,
+            "overriden_lines": 0
+          },
+          "angizo-extension/package.json": {
+            "total_additions": 18,
+            "total_deletions": 0,
+            "accepted_lines": 18,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/cat-overlay.ts": {
+            "total_additions": 145,
+            "total_deletions": 0,
+            "accepted_lines": 145,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/extension.ts": {
+            "total_additions": 40,
+            "total_deletions": 19,
+            "accepted_lines": 40,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/copilot-watcher.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/manual-watcher.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/observer-hud.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/observer-status-bar.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/terminal-watcher.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/webview/main.js": {
+            "total_additions": 3,
+            "total_deletions": 0,
+            "accepted_lines": 3,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/webview/pcm-processor.js": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/test/e2e/run.js": {
+            "total_additions": 5,
+            "total_deletions": 0,
+            "accepted_lines": 5,
+            "overriden_lines": 0
+          },
+          "backend/tests/test_cat_overlay.py": {
+            "total_additions": 60,
+            "total_deletions": 0,
+            "accepted_lines": 60,
+            "overriden_lines": 0
+          },
+          "scripts/render_cat_frames.py": {
+            "total_additions": 112,
+            "total_deletions": 0,
+            "accepted_lines": 112,
+            "overriden_lines": 0
+          }
+        }
+      }
+    }
+  },
+  "integrity": {"v":1,"commit":"bcd2cbb6a4b64ff69b7fc39e491818525a5b21d8","tree":"917522913387dafe6d421836e60d2fd1ae1bcc36","files":{"CHANGELOG.md":"f464422392eb9b5e6b251034e88337b3bcf94f57","README.md":"6f31ebf6993fd97e9dc54576b073c3746e17f773","angizo-extension/overlay/cat_overlay.py":"fb1f16cc7556afe88e35a00119d148d97801945c","angizo-extension/package.json":"1b6c8965dc17c2d292070df9af5eb856c5a64054","angizo-extension/src/cat-overlay.ts":"baeec0ef5ab97a57f8899b05227917e022f9568a","angizo-extension/src/extension.ts":"f506d1ae3cfba0e4c26e195baee2a4322b4ee687","angizo-extension/src/webview/main.js":"e528c4edce3cbf5bf724e4647b3e52ad0b23d18f","angizo-extension/test/e2e/run.js":"05aa3a538f99088be2da57cd8782f0e11094049d","backend/tests/test_cat_overlay.py":"f6b8c188ee27628a6b14e6f90d323c795d825bb4","scripts/render_cat_frames.py":"67aa263c4b54d0877590454ccb568e5527f53c8f"},"digest":"a5d80b7a79de90cf7a2d5df3c6bce01df4693f815b282df77f8a3f0173658d20"}
+}
