@@ -1,0 +1,112 @@
+angizo-extension/src/observer/copilot-watcher.ts
+  s_2adf9dde9c0a0e::t_afaf232974ce36 184-189,198,203-209
+angizo-extension/src/observer/outside-edits.ts
+  s_2adf9dde9c0a0e::t_afaf232974ce36 70-84,172-173,180
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "autter_version": "3.9.1",
+  "base_commit_sha": "9af4a58223f9203c14fc75397daff110dc99a98d",
+  "branch": "fix/atomic-saves",
+  "prompts": {
+    "s_2adf9dde9c0a0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64563ae5-3f51-4e7b-b39d-5a6e8568c454",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Poushali Bhattacharyya <poushalibhattacharyya02@gmail.com>",
+      "messages_url": "cas:eef46f33075e8fc044bf925e8668e686c64dc53ac42cd100ca4bb904f752a956",
+      "total_additions": 32,
+      "total_deletions": 4,
+      "accepted_lines": 32,
+      "overriden_lines": 0
+    }
+  },
+  "sessions": {
+    "s_2adf9dde9c0a0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64563ae5-3f51-4e7b-b39d-5a6e8568c454",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Poushali Bhattacharyya <poushalibhattacharyya02@gmail.com>",
+      "messages_url": "cas:eef46f33075e8fc044bf925e8668e686c64dc53ac42cd100ca4bb904f752a956",
+      "stats": {
+        "total_additions": 32,
+        "total_deletions": 4,
+        "accepted_lines": 32,
+        "overriden_lines": 0,
+        "files": {
+          "Left.txt": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/copilot-watcher.ts": {
+            "total_additions": 14,
+            "total_deletions": 1,
+            "accepted_lines": 14,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/manual-watcher.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/observer-hud.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/outside-edits.ts": {
+            "total_additions": 18,
+            "total_deletions": 3,
+            "accepted_lines": 18,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/terminal-watcher.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/webview/pcm-processor.js": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "design-mockups/panel_dark.html": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "design-mockups/panel_dark_floating.html": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "design-mockups/panel_light.html": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "design-mockups/panel_light_floating.html": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          }
+        }
+      }
+    }
+  },
+  "integrity": {"v":1,"commit":"9af4a58223f9203c14fc75397daff110dc99a98d","tree":"e4a2a6873a46f765a88221728ee690c2af360304","files":{"angizo-extension/src/observer/copilot-watcher.ts":"a82cd373ed6fae3fb1ad4db027d92dd0f5a8f21f","angizo-extension/src/observer/outside-edits.ts":"ab385e23658ad593adafb210eef35abacfaad1cb"},"digest":"a442331bbfa81b1bfbfbfe4d53a7d66facb69b50a3add87343cfe0e68b7c0ff6"}
+}
