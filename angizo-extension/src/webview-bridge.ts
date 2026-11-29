@@ -37,6 +37,9 @@ export class WebviewBridge {
           wsClient.sendTextCommand(msg.text);
         } else if (msg.type === "confirm_response") {
           wsClient.sendConfirmResponse(!!msg.confirmed);
+        } else if (msg.type === "speech_done") {
+          // The panel finished speaking: hands-free may listen for a follow-up now
+          wsClient.notify({ type: "speech_done" });
         } else if (msg.type === "toggle_backend_mic") {
           // Same path as Ctrl+Alt+Space, so a stopped backend is reported the same way
           void vscode.commands.executeCommand("angizo.toggleMic");

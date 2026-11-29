@@ -28,7 +28,8 @@ from agent.state import AgentState
 from langgraph.types import Command
 from tools.diff_intelligence import diff_intelligence
 from tools.sarvam_tts import sarvam_tts_client, truncate_for_tts
-from tools import speko
+from tools import speko, wake
+from api.handsfree import HandsFree, build_greeting, first_name
 from tools.speech import ack_phrase, split_for_speech, ACK_PHRASES
 
 logger = logging.getLogger("angizo.ws")
@@ -331,6 +332,15 @@ async def answer_confirmation(ws: WebSocket, session_id, yes: bool):
 
 
 async def _drive_graph(ws: WebSocket, session_id, graph_input):
+    session = session_states.get(session_id) or {}
+    session["busy"] = True
+    try:
+        await _drive_graph_inner(ws, session_id, graph_input)
+    finally:
+        session["busy"] = False
+
+
+async def _drive_graph_inner(ws: WebSocket, session_id, graph_input):
     """
     Run the graph until it finishes or pauses at confirm's interrupt(). A pause sends a
     confirmation_request (it can happen twice: again after verify -> recover -> confirm).
@@ -369,9 +379,34 @@ async def _drive_graph(ws: WebSocket, session_id, graph_input):
 # Active backend recording tasks per session
 active_mic_tasks = {}
 
+# Hands-free listening per session (api/handsfree.py)
+hands_free_sessions = {}
 
-async def record_backend_audio(ws: WebSocket, session_id: str):
-    """Records audio directly from OS microphone using sounddevice, then transcribes."""
+
+async def greet(ws: WebSocket, session_id, hearing_on: bool):
+    """Said once when VS Code opens: hello, where you are, and how to talk to Angizo."""
+    workspace = session_workspaces.get(session_id) or ""
+    _bind_workspace(session_id)
+    try:
+        import tools.git_tool as git_tool
+        status = git_tool.status()
+    except Exception:
+        status = {"error": "unknown"}
+    text = build_greeting(first_name(workspace or status.get("repo_path", "")), status,
+                          hearing_on, wake.wake_phrase())
+    logger.info(f"[Greeting] {text}")
+    await send_spoken(ws, {"type": "audio_narration", "channel": "greeting", "narration": text}, text)
+
+
+async def record_backend_audio(ws: WebSocket, session_id: str, feed=None, quiet_no_speech: bool = False,
+                               no_speech_s: float = None) -> str:
+    """
+    Records audio directly from OS microphone using sounddevice, then transcribes.
+    Returns the transcript ("" when nothing was understood).
+
+    Hands-free mode passes `feed`, its already-open microphone stream, and for a follow-up
+    `quiet_no_speech` (silence just ends the turn, nothing is said) and a shorter `no_speech_s`.
+    """
     logger.info(f"[Backend Mic] Starting OS microphone capture for session {session_id}")
     # Registered before the first await, so a quick second press stops this recording
     # instead of starting another one.
@@ -384,7 +419,6 @@ async def record_backend_audio(ws: WebSocket, session_id: str):
 
     try:
         await ws.send_json({"type": "mic_status", "state": "recording"})
-        import sounddevice as sd
         import numpy as np
 
         from tools.vad import SilenceDetector
@@ -393,7 +427,8 @@ async def record_backend_audio(ws: WebSocket, session_id: str):
 
         sample_rate = 16000
         channels = 1
-        detector = SilenceDetector(sample_rate=sample_rate)
+        detector = (SilenceDetector(sample_rate=sample_rate, no_speech_s=no_speech_s) if no_speech_s
+                    else SilenceDetector(sample_rate=sample_rate))
         # Speko transcribes while you talk; the upload after the recording is the fallback
         live = speko.LiveTranscriber(sample_rate=sample_rate) if speko.stt_stream_enabled() else None
         if live:
@@ -414,16 +449,22 @@ async def record_backend_audio(ws: WebSocket, session_id: str):
                     task["stop_reason"] = reason
                     task["recording"] = False
 
-        from tools.vad import pick_input_device
-        device, device_name = pick_input_device()
-        logger.info(f"[Backend Mic] Recording from: {device_name}")
-        stream = sd.InputStream(
-            device=device,
-            samplerate=sample_rate,
-            channels=channels,
-            dtype='float32',
-            callback=audio_callback
-        )
+        if feed is not None:
+            # Hands-free: the microphone is already open; read the next sentence from it
+            logger.info(f"[Backend Mic] Recording from the open stream: {feed.device_name}")
+            stream = feed.capture(audio_callback)
+        else:
+            import sounddevice as sd
+            from tools.vad import pick_input_device
+            device, device_name = pick_input_device()
+            logger.info(f"[Backend Mic] Recording from: {device_name}")
+            stream = sd.InputStream(
+                device=device,
+                samplerate=sample_rate,
+                channels=channels,
+                dtype='float32',
+                callback=audio_callback
+            )
 
         with stream:
             while task.get("recording"):
@@ -440,9 +481,10 @@ async def record_backend_audio(ws: WebSocket, session_id: str):
             if live:
                 await live.abort()  # its audio was held back, so nothing was streamed
             await ws.send_json({"type": "mic_status", "state": "idle", "reason": "no_speech"})
-            await ws.send_json({"type": "action_result", "status": "failure",
-                                "detail": "I didn't hear anything.", "spoken_text": "I didn't hear anything."})
-            return
+            if not quiet_no_speech:
+                await ws.send_json({"type": "action_result", "status": "failure",
+                                    "detail": "I didn't hear anything.", "spoken_text": "I didn't hear anything."})
+            return ""
         await ws.send_json({"type": "mic_status", "state": "transcribing", "reason": reason})
 
         if len(audio_buffer) > 0:
@@ -454,6 +496,7 @@ async def record_backend_audio(ws: WebSocket, session_id: str):
                 logger.info(f"[Backend Mic] Transcribed audio: '{transcript}'")
                 await ws.send_json({"type": "mic_status", "state": "idle", "transcript": transcript})
                 await handle_voice_transcript(ws, session_id, transcript)
+                return transcript
             else:
                 await ws.send_json({"type": "mic_status", "state": "idle"})
                 await ws.send_json({"type": "action_result", "status": "failure", "detail": "No speech detected in audio."})
@@ -610,6 +653,32 @@ async def ws_session(ws: WebSocket):
                         logger.info(f"[WS] Transcribed audio to text: '{transcript}'")
                         await handle_voice_transcript(ws, session_id, transcript)
 
+            elif msg_type == "hands_free":
+                hf = hands_free_sessions.get(session_id)
+                if msg.get("enabled"):
+                    if hf is None:
+                        hf = hands_free_sessions[session_id] = HandsFree(ws, session_id, record_backend_audio)
+                    await hf.start()
+                elif hf is not None:
+                    await hf.stop()
+
+            elif msg_type == "greet":
+                asyncio.create_task(greet(ws, session_id, bool(msg.get("hearing_on"))))
+
+            elif msg_type == "speech_done":
+                hf = hands_free_sessions.get(session_id)
+                if hf is not None:
+                    hf.speech_done(busy=bool(session_states.get(session_id, {}).get("busy")))
+
+            elif (msg_type == "toggle_backend_mic" or msg_type == "start_backend_mic") \
+                    and hands_free_sessions.get(session_id) and hands_free_sessions[session_id].enabled:
+                # Hearing is on, so the mic is already open: the shortcut acts like the wake phrase
+                hf = hands_free_sessions[session_id]
+                if hf.capturing and session_id in active_mic_tasks:
+                    active_mic_tasks[session_id]["recording"] = False
+                else:
+                    hf.listen(reason="key")
+
             elif msg_type == "toggle_backend_mic" or msg_type == "start_backend_mic":
                 if session_id in active_mic_tasks:
                     logger.info(f"Stopping backend mic for session {session_id}")
@@ -668,6 +737,10 @@ async def ws_session(ws: WebSocket):
 
     except WebSocketDisconnect:
         logger.info(f"WebSocket client disconnected (session: {session_id})")
+        hf = hands_free_sessions.pop(session_id, None)
+        if hf is not None and hf.feed is not None:
+            hf.enabled = False
+            hf.feed.close()
         if session_id in active_mic_tasks:
             active_mic_tasks[session_id]["recording"] = False
         active_mic_tasks.pop(session_id, None)

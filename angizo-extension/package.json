@@ -60,6 +60,10 @@
       {
         "command": "angizo.startBackend",
         "title": "Angizo: Start Backend"
+      },
+      {
+        "command": "angizo.toggleHearing",
+        "title": "Angizo: Turn Hands-Free Hearing On/Off"
       }
     ],
     "keybindings": [
@@ -87,6 +91,11 @@
         "command": "angizo.toggleManualStream",
         "key": "alt+m",
         "mac": "cmd+alt+m"
+      },
+      {
+        "command": "angizo.toggleHearing",
+        "key": "ctrl+alt+h",
+        "mac": "cmd+alt+h"
       }
     ],
     "configuration": {
@@ -106,6 +115,11 @@
           "type": "number",
           "default": 7001,
           "description": "Port of the Angizo Python backend (ws://localhost:<port>/ws/session)."
+        },
+        "angizo.greeting": {
+          "type": "boolean",
+          "default": true,
+          "description": "Greet you when VS Code opens: the branch, how many files changed, and how to talk to Angizo."
         }
       }
     },

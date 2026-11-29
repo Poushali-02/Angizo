@@ -284,6 +284,15 @@
     waiting: 'Waiting for your yes: Alt+Y, or Alt+N for no.',
     error: 'Something went wrong.',
   };
+  // Hands-free hearing: 'off', 'waiting' (for the wake phrase) or 'unavailable'
+  let hearingPhrase = 'Hey Jarvis';
+  function setHearing(state) {
+    CAT_CAPTIONS.idle = state === 'waiting'
+      ? `Listening for "${hearingPhrase}". Ctrl+Alt+H turns hearing off.`
+      : 'Asleep. Press Ctrl+Alt+Space to talk, or Ctrl+Alt+H for hands-free.';
+    if (catEl) catEl.removeAttribute('data-state'); // refresh the caption now
+    updateCat();
+  }
   let catListening = false;
   let catTranscribing = false;
   let catErrorUntil = 0;
@@ -508,6 +517,11 @@
     /** Internal: play the next item in the queue. */
     _playNext() {
       if (this._queue.length === 0) {
+        if (this._playing) {
+          // Finished talking (not cut off: stop() clears _playing first). Hands-free uses
+          // this to listen for a follow-up without the wake phrase.
+          vscode.postMessage({ type: 'speech_done' });
+        }
         this._playing = false;
         return;
       }
@@ -575,6 +589,8 @@
       playEarcon('error');
       flashCatError('The backend is not running. Start it, then press Ctrl+Alt+Space again.', 6000);
       speakText("Angizo's backend is not running.");
+    } else if (msg.type === 'hearing_toggled') {
+      setHearing(msg.on ? 'waiting' : 'off');
     } else if (msg.type === 'speak_text') {
       speakText(msg.text);
     } else if (msg.type === 'command_sent') {
@@ -656,6 +672,12 @@
       } else if (payload.type === 'audio_narration' && payload.channel === 'agent_continuation') {
         // The rest of a reply whose text is already in the feed: just play it
         playAudioNarration(payload.audio_base64, payload.narration, 0, payload.audio_stream);
+      } else if (payload.type === 'barge_in') {
+        // The wake phrase was heard: stop talking and listen
+        AudioQueue.stop();
+      } else if (payload.type === 'hearing_status') {
+        if (payload.phrase) hearingPhrase = payload.phrase;
+        setHearing(payload.state);
       } else if (payload.type === 'audio_chunk') {
         // A piece of a reply streamed from Speko (see SpeechStreams)
         SpeechStreams.receive(payload);

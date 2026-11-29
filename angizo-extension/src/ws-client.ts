@@ -51,12 +51,13 @@ export class AngizoWsClient extends EventEmitter {
 
     this.ws.on("open", () => {
       console.log("[ws-client] Connected");
-      this.emit("connected");
 
       // Send workspace path upon connection if set
       if (this.workspacePath) {
         this.ws?.send(JSON.stringify({ type: "set_workspace", workspace_path: this.workspacePath }));
       }
+      // After the workspace, so whatever listeners send (the greeting) knows the folder
+      this.emit("connected");
 
       // Flush queued messages
       while (this.messageQueue.length > 0) {
@@ -186,6 +187,11 @@ export class AngizoWsClient extends EventEmitter {
    */
   sendInterrupt(): void {
     this.send({ type: "interrupt" });
+  }
+
+  /** Send a control message (hands_free, greet, speech_done); queued while disconnected. */
+  notify(msg: Record<string, unknown>): void {
+    this.send(msg);
   }
 
   private send(msg: Record<string, unknown>): void {

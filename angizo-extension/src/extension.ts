@@ -129,6 +129,42 @@ export function activate(context: vscode.ExtensionContext): AngizoApi {
   }
   context.subscriptions.push(vscode.commands.registerCommand("angizo.toggleMic", toggleMic));
 
+  // --- Hands-free hearing: the wake phrase, with no key to press ---
+  // Off by default. Ctrl+Alt+H turns it on or off, and the choice is kept across restarts,
+  // so during a pitch it stays off however often "Angizo" is said, until it is turned on again.
+  const HEARING_KEY = "angizo.hearingOn";
+  let hearingOn = context.globalState.get<boolean>(HEARING_KEY, false);
+  let greeted = false;
+  const sayInPanel = (text: string) => angizoView.postMessage({ type: "speak_text", text });
+
+  wsClient.on("connected", () => {
+    // A restarted backend forgets hands-free mode: turn it back on if it was on
+    if (hearingOn) wsClient?.notify({ type: "hands_free", enabled: true });
+    const wantsGreeting = vscode.workspace.getConfiguration("angizo").get<boolean>("greeting", true);
+    if (!greeted && wantsGreeting) {
+      greeted = true; // once per VS Code window, not on every reconnect
+      wsClient?.notify({ type: "greet", hearing_on: hearingOn });
+    }
+  });
+  wsClient.on("message", (msg: { type?: string; state?: string; detail?: string }) => {
+    if (msg && msg.type === "hearing_status" && msg.state === "unavailable") {
+      sayInPanel(`Hands-free hearing is not available: ${msg.detail || "unknown reason"}. Push to talk still works.`);
+    }
+  });
+
+  async function toggleHearing(): Promise<void> {
+    hearingOn = !hearingOn;
+    await context.globalState.update(HEARING_KEY, hearingOn);
+    angizoView.postMessage({ type: "hearing_toggled", on: hearingOn });
+    if (!wsClient || !wsClient.isConnected) {
+      sayInPanel(hearingOn ? "Hearing will turn on when the backend starts." : "Hearing off.");
+      return;
+    }
+    wsClient.notify({ type: "hands_free", enabled: hearingOn });
+    sayInPanel(hearingOn ? "Hearing on." : "Hearing off. I won't hear anything until you turn it back on.");
+  }
+  context.subscriptions.push(vscode.commands.registerCommand("angizo.toggleHearing", toggleHearing));
+
   context.subscriptions.push(
     vscode.commands.registerCommand("angizo.showPanel", () => angizoView.reveal(false))
   );

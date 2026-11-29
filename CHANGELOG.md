@@ -2,6 +2,23 @@
 
 All notable changes to Angizo, newest first. Everything below is on the `v1` branch and not yet in `main`.
 
+## 2026-11-29: Hands-free mode and a greeting (branch `feat/jarvis-voice-mode`)
+
+### Added
+- **A greeting when VS Code opens** ("Good evening, Poushali. You're on main, with 2 changed files. Say Hey Jarvis when you need me."). The name is the first word of the repo's git `user.name`. Said once per window, not on reconnects; the `angizo.greeting` setting turns it off.
+- **Hands-free hearing: talk without pressing a key** (`backend/api/handsfree.py`, `backend/tools/wake.py`).
+  - One microphone stream stays open. Its audio goes only to a wake word detector **on this computer** (openWakeWord); nothing leaves the computer and nothing is billed until the phrase is heard.
+  - After the phrase, a blip plays (and Angizo stops talking if it was), then the next sentence is recorded and transcribed exactly like push-to-talk, from the same open stream.
+  - **Follow-ups need no phrase.** When Angizo finishes answering (the panel reports `speech_done`), it listens once more for 5 s, so "now push it", or "yes" to a question, just works. Silence ends the conversation quietly. It waits until the whole answer is spoken, not just the "Reading your changes." acknowledgement, so it does not record itself.
+  - With hearing on, `Ctrl+Alt+Space` also records from the open stream, like the phrase.
+- **`Ctrl+Alt+H` turns hands-free hearing off and on** (`angizo.toggleHearing`). Off closes the microphone completely: the wake phrase can be said any number of times (in a pitch, say) and nothing is heard or spent. The choice is kept across restarts, and a restarted backend is told again. **Off by default.**
+- The wake word model is `ANGIZO_WAKE_MODEL` (default `hey_jarvis`, or a path to a custom `.onnx` model, such as one trained for "hey angizo") with `ANGIZO_WAKE_THRESHOLD` (default 0.5).
+- If the wake word engine is not installed (`pip install openwakeword`), turning hearing on says why; push-to-talk keeps working.
+- 12 offline tests (`backend/tests/test_handsfree.py`): the phrase starts a recording from the open stream and cuts speech off; the follow-up; no follow-up while the agent is still working; silence ends it; hearing off releases the mic and ignores the phrase; a missing engine; one recording at a time; the detector's 80 ms frames, threshold and cooldown; the phrase name; the greeting text and the spoken greeting.
+
+### Not checked yet
+- The openWakeWord engine itself is not installed here yet, so the real wake word, its accuracy and its false triggers are untested. The code calls it as its documentation describes (`Model(wakeword_models=[...])`, `predict()` on 80 ms frames).
+
 ## 2026-11-29: Live transcription through Speko
 
 ### Added
