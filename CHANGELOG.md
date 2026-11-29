@@ -2,6 +2,34 @@
 
 All notable changes to Angizo, newest first. Everything below is on the `v1` branch and not yet in `main`.
 
+## 2026-11-29: Hands-free mode, "Hey Angizo" and a greeting (branch `feat/jarvis-voice-mode`)
+
+### Added
+- **A greeting when VS Code opens** ("Good evening, Poushali. You're on main, with 2 changed files. Say Hey Angizo when you need me."). The name is the first word of the repo's git `user.name`. Said once per window, not on reconnects; the `angizo.greeting` setting turns it off.
+- **Hands-free hearing: say "Hey Angizo" and talk** (`backend/api/handsfree.py`, `backend/tools/wake.py`).
+  - One microphone stream stays open. A level gate on this computer notices when someone starts talking; nothing is sent while nobody talks.
+  - That sentence (with the half second before it, so "Hey" is not cut off) is recorded silently and transcribed by a Speko live stream that is kept connected, which costs nothing while idle. If it opens with the name, the rest runs as a command: "Hey Angizo, review my diff" in one breath. "Hey Angizo" alone gets a blip and the next sentence is the command. Anything else is dropped without a sound, and the panel never reacts to it.
+  - The name only counts at the start of a sentence (after at most two words like "hey"), so "I built Angizo" does not wake it. Spellings heard live (Angiezo, Anghizo, anguizo) and close matches count.
+  - While Angizo is talking, its own voice is not taken for someone speaking (the panel reports `speech_start` and `speech_done`).
+  - **Follow-ups need no phrase.** When Angizo finishes answering, it listens once more for 5 s, so "now push it", or "yes" to a question, just works. Silence ends the conversation quietly.
+  - With hearing on, `Ctrl+Alt+Space` also records from the open stream.
+- **A hands-free switch in the panel**, next to the mic ("Hands-free: off" / "Hands-free: on, say "Hey Angizo""), and **`Ctrl+Alt+H`** (`angizo.toggleHearing`). Off closes the microphone completely: the name can be said any number of times (in a pitch, say) and nothing is heard or spent. The choice is kept across restarts. **Off by default.**
+- **A local engine as well** (`ANGIZO_WAKE_ENGINE=local`): openWakeWord hears the phrase on this computer, so nothing at all is sent until it fires. It needs a model for the phrase (`ANGIZO_WAKE_MODEL`, a built-in name or a path to a custom `.onnx`); there is no ready-made "Hey Angizo" model yet. openWakeWord 0.6.0 and onnxruntime are installed in the backend's venv, with the feature models.
+- 20 offline tests (`backend/tests/test_handsfree.py`).
+
+### Measured live (2026-11-29)
+| Check | Result |
+|---|---|
+| Speko live stream open for 40 s, no audio sent | nothing billed (`usage: {}`), not closed by Speko |
+| 20 s of digital silence sent | 20 s billed (`duration_ms: 20000`): silence is never sent |
+| "Hey Angizo, what is my git status?" (Speko voice, transcribed back) | heard "Hey, Angiezo, what is my Git status?", ran "what is my git status" |
+| "Angizo, review my diff." | heard "Anghizo, review my diff.", ran "review my diff" |
+| "Hey Angizo." with the 1.2 s of quiet a real recording ends with | heard "Hey, anguizo.", woke |
+| "I built Angizo for blind developers." | heard correctly, did **not** wake |
+
+### Not checked yet
+- With a real voice and microphone in a real room: how often room talk is transcribed (each sentence costs about $0.003 a minute), and missed or false wakes.
+
 ## 2026-11-29: Live transcription through Speko
 
 ### Added
