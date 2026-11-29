@@ -249,7 +249,7 @@ def test_router_ticks_until_the_answer(monkeypatch):
     async def run():
         r = VoiceRouter(FakeWs(), sp)
         r.route({"type": "ack", "text": "On it.", "audio_base64": ""})
-        await asyncio.sleep(0.11)
+        await asyncio.sleep(0.3)  # about 15 ticks; a busy machine still fits 3
         r.route({"type": "action_result", "detail": "done"})
         ticks = sp.calls.count(("earcon", "tick"))
         await asyncio.sleep(0.1)
@@ -277,3 +277,43 @@ def test_attach_speaker_runs_callbacks_on_the_event_loop():
 
     r = asyncio.run(run())
     assert r.local and seen == [threading.main_thread().name]
+
+
+def test_answering_a_question_stops_angizo_reading_it(monkeypatch, git_repo, fake_llm, fake_voice):
+    """Alt+Y, Alt+N, the panel's buttons or a spoken yes cut off the rest of the question."""
+    from fastapi.testclient import TestClient
+
+    import api.ws as ws_module
+    from main import app
+
+    speaker = FakeSpeaker()
+    monkeypatch.setattr(ws_module, "_make_speaker", lambda **callbacks: speaker)
+    with TestClient(app) as client:
+        with client.websocket_connect("/ws/session") as socket:
+            socket.send_json({"type": "set_workspace", "workspace_path": str(git_repo)})
+            assert socket.receive_json()["voice"] == "backend"
+            socket.send_json({"type": "confirm_response", "confirmed": False})
+            socket.receive_json()  # whatever it answers (nothing was waiting)
+    assert ("stop",) in speaker.calls
+
+
+def test_two_windows_take_turns_instead_of_talking_together():
+    spans = []
+
+    class TimedOut(FakeOut):
+        def __init__(self, rate):
+            super().__init__(rate)
+            self.start = time.monotonic()
+
+        def finish(self, cut):
+            super().finish(cut)
+            spans.append((self.start, time.monotonic()))
+
+    a, b = Events(), Events()
+    sp_a = Speaker(on_done=a.done.set, output=TimedOut)
+    sp_b = Speaker(on_done=b.done.set, output=TimedOut)
+    sp_a.say_clip(wav_b64(3.0, 16000))  # about 0.15 s each with the fake's speed-up
+    sp_b.say_clip(wav_b64(3.0, 16000))
+    assert a.done.wait(5) and b.done.wait(5)
+    (s1, e1), (s2, e2) = sorted(spans)
+    assert s2 >= e1 - 0.01, f"the second started at {s2 - s1:.3f}s, before the first ended at {e1 - s1:.3f}s"

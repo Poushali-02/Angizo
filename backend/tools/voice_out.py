@@ -34,6 +34,10 @@ BLOCK_S = 0.1              # write in pieces this long, so stop() cuts in within
 STREAM_STALL_S = 20.0      # a stream with no news for this long is given up
 EARCON_RATE = 24000
 
+# One computer, one voice: every session's Speaker plays its clips and streams one at a time,
+# so two VS Code windows never talk over each other. (Earcons are short and may overlap.)
+_TURN = threading.Lock()
+
 
 def wanted() -> bool:
     """False when ANGIZO_VOICE=panel: the panel plays the voice, as before."""
@@ -257,10 +261,13 @@ class Speaker:
             if starting:
                 self._call(self.on_start)
             try:
-                if isinstance(item, _Clip):
-                    self._play_clip(item, gen)
-                else:
-                    self._play_stream(item, gen)
+                with _TURN:  # wait while another window's Angizo is talking
+                    if gen != self._gen:
+                        pass  # stopped while waiting: skip it
+                    elif isinstance(item, _Clip):
+                        self._play_clip(item, gen)
+                    else:
+                        self._play_stream(item, gen)
             except Exception as e:
                 logger.warning(f"[Voice] Could not play: {e}")
             with self._cv:

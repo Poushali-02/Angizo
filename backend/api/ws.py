@@ -798,6 +798,7 @@ async def ws_session(ws: WebSocket):
             elif msg_type == "confirm_response":
                 confirmed = bool(msg.get("confirmed", False))
                 logger.info(f"confirm_response received: {confirmed}")
+                ws.stop_speech()  # answered: stop reading the question out
                 asyncio.create_task(answer_confirmation(ws, session_id, confirmed))
 
             elif msg_type == "interrupt":
