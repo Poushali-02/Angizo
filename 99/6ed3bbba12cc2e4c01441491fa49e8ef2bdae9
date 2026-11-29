@@ -1,0 +1,187 @@
+angizo-extension/src/extension.ts
+  s_2adf9dde9c0a0e::t_090cfaa3ea531d 430,444,454-464
+angizo-extension/src/observer/copilot-watcher.ts
+  s_2adf9dde9c0a0e::t_090cfaa3ea531d 14,24,39-40,95-97,183,221,223,225,228-261
+  s_2adf9dde9c0a0e::t_c54c210b03c220 56-59,224,226-227,359-361
+  s_2adf9dde9c0a0e::t_1349353ab14b3c 123-127
+angizo-extension/src/observer/observer-status-bar.ts
+  s_2adf9dde9c0a0e::t_aee67776c39727 4,11-13,28,43,46,51-56,60-64,68,73-77,82
+angizo-extension/src/observer/outside-edits.ts
+  s_2adf9dde9c0a0e::t_c54c210b03c220 1-13,17-64,70-81,83,90-168
+  s_2adf9dde9c0a0e::t_1349353ab14b3c 14-16,65-69,82,84-89
+angizo-extension/src/webview/main.js
+  s_2adf9dde9c0a0e::t_090cfaa3ea531d 41,383,388,396
+angizo-extension/src/ws-client.ts
+  s_2adf9dde9c0a0e::t_090cfaa3ea531d 149
+angizo-extension/test/e2e/suite.js
+  s_2adf9dde9c0a0e::t_390a3ccadbb7df 239-279
+backend/api/ws.py
+  s_2adf9dde9c0a0e::t_38af6475fe0d53 545-546,556
+backend/tests/conftest.py
+  s_2adf9dde9c0a0e::t_38af6475fe0d53 155
+backend/tests/test_ws_api.py
+  s_2adf9dde9c0a0e::t_38af6475fe0d53 144-145,155,158-159,162-183
+backend/tools/diff_intelligence.py
+  s_2adf9dde9c0a0e::t_38af6475fe0d53 260-273,276-278,294,299-331,337,355-356
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "autter_version": "3.9.1",
+  "base_commit_sha": "996ed3bbba12cc2e4c01441491fa49e8ef2bdae9",
+  "branch": "fix/outside-edits",
+  "prompts": {
+    "s_2adf9dde9c0a0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64563ae5-3f51-4e7b-b39d-5a6e8568c454",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Poushali Bhattacharyya <poushalibhattacharyya02@gmail.com>",
+      "messages_url": "cas:3f5ec4ddae7fa0ae048aeab0d4752920d185e3dc129f00e0adec053f8dc3acde",
+      "total_additions": 409,
+      "total_deletions": 69,
+      "accepted_lines": 397,
+      "overriden_lines": 0
+    }
+  },
+  "sessions": {
+    "s_2adf9dde9c0a0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64563ae5-3f51-4e7b-b39d-5a6e8568c454",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Poushali Bhattacharyya <poushalibhattacharyya02@gmail.com>",
+      "messages_url": "cas:3f5ec4ddae7fa0ae048aeab0d4752920d185e3dc129f00e0adec053f8dc3acde",
+      "stats": {
+        "total_additions": 409,
+        "total_deletions": 69,
+        "accepted_lines": 397,
+        "overriden_lines": 0,
+        "files": {
+          "Left.txt": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/extension.ts": {
+            "total_additions": 13,
+            "total_deletions": 4,
+            "accepted_lines": 13,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/copilot-watcher.ts": {
+            "total_additions": 67,
+            "total_deletions": 13,
+            "accepted_lines": 60,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/manual-watcher.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/observer-hud.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/observer-status-bar.ts": {
+            "total_additions": 25,
+            "total_deletions": 16,
+            "accepted_lines": 25,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/outside-edits.ts": {
+            "total_additions": 173,
+            "total_deletions": 5,
+            "accepted_lines": 168,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/terminal-watcher.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/webview/main.js": {
+            "total_additions": 4,
+            "total_deletions": 4,
+            "accepted_lines": 4,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/webview/pcm-processor.js": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/ws-client.ts": {
+            "total_additions": 1,
+            "total_deletions": 1,
+            "accepted_lines": 1,
+            "overriden_lines": 0
+          },
+          "angizo-extension/test/e2e/suite.js": {
+            "total_additions": 41,
+            "total_deletions": 0,
+            "accepted_lines": 41,
+            "overriden_lines": 0
+          },
+          "backend/api/ws.py": {
+            "total_additions": 3,
+            "total_deletions": 2,
+            "accepted_lines": 3,
+            "overriden_lines": 0
+          },
+          "backend/tests/conftest.py": {
+            "total_additions": 1,
+            "total_deletions": 1,
+            "accepted_lines": 1,
+            "overriden_lines": 0
+          },
+          "backend/tests/test_ws_api.py": {
+            "total_additions": 27,
+            "total_deletions": 8,
+            "accepted_lines": 27,
+            "overriden_lines": 0
+          },
+          "backend/tools/diff_intelligence.py": {
+            "total_additions": 54,
+            "total_deletions": 15,
+            "accepted_lines": 54,
+            "overriden_lines": 0
+          },
+          "design-mockups/panel_dark.html": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "design-mockups/panel_dark_floating.html": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "design-mockups/panel_light.html": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "design-mockups/panel_light_floating.html": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          }
+        }
+      }
+    }
+  },
+  "integrity": {"v":1,"commit":"996ed3bbba12cc2e4c01441491fa49e8ef2bdae9","tree":"05e64284f15cddccdaaaca2d4ad2569a6dadd406","files":{"angizo-extension/src/extension.ts":"8180b29d0747ed514932fb0ea22630e4359bfe24","angizo-extension/src/observer/copilot-watcher.ts":"1eab50f9a400536867984adcc6732c71356b0c71","angizo-extension/src/observer/observer-status-bar.ts":"d36bba94e6ef09d394ed8bbd41e33413ea1d1b99","angizo-extension/src/observer/outside-edits.ts":"e96d2a354ea18b9faeb65927707cd7358f490162","angizo-extension/src/webview/main.js":"4a41a6dff2261bbe7f66531f87e6e79d5053b525","angizo-extension/src/ws-client.ts":"2a2904fcc7053d8f5398e5e7c89c04e887a73ec5","angizo-extension/test/e2e/suite.js":"6fdc46abc53df5c663406f024b51b75e8c34e7a9","backend/api/ws.py":"1c2657c7ae37293c7b9332670d2166f242caf08b","backend/tests/conftest.py":"58ed92fb2dc9887c1118d36a41288f20949bea67","backend/tests/test_ws_api.py":"84c34fd618ae352dcf0bcedc7583536620f86128","backend/tools/diff_intelligence.py":"e6e6ce1cdaacbe3fde615dcfc49c5c6650502319"},"digest":"b939db2dad9eed9259d8f4c92c3ec5205808dfc78ee54b08d0099687d36de9f0"}
+}
