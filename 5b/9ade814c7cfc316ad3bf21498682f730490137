@@ -1,0 +1,127 @@
+CHANGELOG.md
+  s_2adf9dde9c0a0e::t_96da66eb402c7e 5-18
+README.md
+  s_2adf9dde9c0a0e::t_96da66eb402c7e 214
+backend/api/ws.py
+  s_2adf9dde9c0a0e::t_99a0a6f4a5ebc3 397-400,410-411,440-441,450-452
+backend/config.py
+  s_2adf9dde9c0a0e::t_99a0a6f4a5ebc3 71-72
+backend/tests/test_speko.py
+  s_2adf9dde9c0a0e::t_716b0c66d75a20 33,333-525
+backend/tools/speko.py
+  s_2adf9dde9c0a0e::t_99a0a6f4a5ebc3 15-16,65-72,110-123,155-156,182-183,204,269-300,302-380,382-407,411-417
+  s_2adf9dde9c0a0e::t_a89d884c6a1015 301,381,408-410
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "autter_version": "3.9.1",
+  "base_commit_sha": "5b9ade814c7cfc316ad3bf21498682f730490137",
+  "branch": "main",
+  "prompts": {
+    "s_2adf9dde9c0a0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64563ae5-3f51-4e7b-b39d-5a6e8568c454",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Poushali Bhattacharyya <poushalibhattacharyya02@gmail.com>",
+      "messages_url": "cas:c66c9819360f35ace71ae4f1af92b73883d065131c48a8ff567acaf212d784ab",
+      "total_additions": 407,
+      "total_deletions": 14,
+      "accepted_lines": 400,
+      "overriden_lines": 0
+    }
+  },
+  "sessions": {
+    "s_2adf9dde9c0a0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64563ae5-3f51-4e7b-b39d-5a6e8568c454",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Poushali Bhattacharyya <poushalibhattacharyya02@gmail.com>",
+      "messages_url": "cas:c66c9819360f35ace71ae4f1af92b73883d065131c48a8ff567acaf212d784ab",
+      "stats": {
+        "total_additions": 407,
+        "total_deletions": 14,
+        "accepted_lines": 400,
+        "overriden_lines": 0,
+        "files": {
+          "CHANGELOG.md": {
+            "total_additions": 14,
+            "total_deletions": 0,
+            "accepted_lines": 14,
+            "overriden_lines": 0
+          },
+          "README.md": {
+            "total_additions": 1,
+            "total_deletions": 1,
+            "accepted_lines": 1,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/copilot-watcher.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/manual-watcher.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/observer-hud.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/observer-status-bar.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/terminal-watcher.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/webview/pcm-processor.js": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "backend/api/ws.py": {
+            "total_additions": 11,
+            "total_deletions": 1,
+            "accepted_lines": 11,
+            "overriden_lines": 0
+          },
+          "backend/config.py": {
+            "total_additions": 2,
+            "total_deletions": 0,
+            "accepted_lines": 2,
+            "overriden_lines": 0
+          },
+          "backend/tests/test_speko.py": {
+            "total_additions": 194,
+            "total_deletions": 0,
+            "accepted_lines": 194,
+            "overriden_lines": 0
+          },
+          "backend/tools/speko.py": {
+            "total_additions": 185,
+            "total_deletions": 12,
+            "accepted_lines": 178,
+            "overriden_lines": 0
+          }
+        }
+      }
+    }
+  },
+  "integrity": {"v":1,"commit":"5b9ade814c7cfc316ad3bf21498682f730490137","tree":"fa2989a82197429b8a4f22b7cc4386092f2911ab","files":{"CHANGELOG.md":"dff48e09ec2dd002e224c9fe10a37f99eb04e128","README.md":"a50afb0d5d7ea734150c0313ef2d39bf74d6246d","backend/api/ws.py":"5446fab7acac2d71dd75b2724dc2276f5d676f6d","backend/config.py":"62d4e938aa88068e7d77f585bc4a41fe15dcbdf0","backend/tests/test_speko.py":"c81bca600a28413a40df2dfd8accab72259f0a6c","backend/tools/speko.py":"691ff84c88569aab7ae4612cd24a7687c3f35b71"},"digest":"abfabd6017c1931fd800cd51ac4c63417d20469976f41408bd74a4d553973aa6"}
+}
