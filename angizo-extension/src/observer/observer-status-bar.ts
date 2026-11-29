@@ -1,16 +1,16 @@
 /**
  * angizo-extension/src/observer/observer-status-bar.ts
  *
- * Accessible VS Code Status Bar item for the Copilot Observer.
+ * Accessible VS Code Status Bar item for the observer (Copilot, other AI tools, outside edits).
  *
  * Screen readers (NVDA, JAWS, VoiceOver) can read this on-demand
  * via standard shortcuts (Ctrl+Shift+S / Insert+F12).
  *
  * States:
  *   idle        - "$(pulse) Angizo Observer"
- *   generating  - "$(loading~spin) Copilot generating in {file}..."
- *   complete    - "$(check) Copilot: {lines} lines added · {errors} errors"
- *   error       - "$(warning) Copilot: {errors} errors introduced"
+ *   generating  - "$(loading~spin) Code coming into {file}..."
+ *   complete    - "$(check) {lines} lines added · {errors} errors"
+ *   error       - "$(warning) Edit: {errors} errors introduced"
  *   muted       - "$(mute) Angizo Observer [Muted]"
  */
 
@@ -25,7 +25,7 @@ export class ObserverStatusBar {
       100
     );
     this.item.command = "angizo.toggleObserver";
-    this.item.tooltip = "Angizo Copilot Observer — click to toggle mute";
+    this.item.tooltip = "Angizo Observer — click to toggle mute";
     this.setIdle();
     this.item.show();
   }
@@ -40,37 +40,46 @@ export class ObserverStatusBar {
   }
 
   setGenerating(fileName: string): void {
-    this.item.text = `$(loading~spin) Copilot generating in ${this.shortName(fileName)}...`;
+    this.item.text = `$(loading~spin) Code coming into ${this.shortName(fileName)}...`;
     this.item.backgroundColor = undefined;
     this.item.accessibilityInformation = {
-      label: `Copilot is generating code in ${fileName}`,
+      label: `Code is being written in ${fileName}`,
       role: "status",
     };
   }
 
-  setComplete(linesAdded: number, errorCount: number, fileName: string, source: string = "Copilot"): void {
+  /**
+   * An edit finished. source: "Edit" (code arrived in the editor, from Copilot or any AI
+   * extension or a paste), "outside" (a tool outside the editor saved the files), or the
+   * name of another observer ("Manual").
+   */
+  setComplete(linesAdded: number, errorCount: number, fileName: string, source: string = "Edit"): void {
     const errText = errorCount === 0
       ? "0 errors"
       : `${errorCount} error${errorCount > 1 ? "s" : ""}`;
-    
-    if (source === "Copilot") {
-      this.item.text = `$(check) Copilot: ${linesAdded} lines added · ${errText}`;
+
+    if (source === "Edit") {
+      this.item.text = `$(check) ${linesAdded} lines added · ${errText}`;
+    } else if (source === "outside") {
+      this.item.text = `$(check) Changed outside: ${linesAdded} lines added · ${errText}`;
     } else {
       this.item.text = `$(check) ${source}: ${errText}`;
     }
-    
+
     this.item.backgroundColor = errorCount > 0
       ? new vscode.ThemeColor("statusBarItem.warningBackground")
       : undefined;
     this.item.accessibilityInformation = {
-      label: source === "Copilot" 
-        ? `Copilot finished: ${linesAdded} lines added to ${fileName} with ${errText}`
-        : `${source} finished in ${fileName} with ${errText}`,
+      label: source === "Edit"
+        ? `${linesAdded} lines added to ${fileName} with ${errText}`
+        : source === "outside"
+          ? `Changed outside the editor: ${linesAdded} lines added to ${fileName} with ${errText}`
+          : `${source} finished in ${fileName} with ${errText}`,
       role: "status",
     };
   }
 
-  setError(errorCount: number, source: string = "Copilot"): void {
+  setError(errorCount: number, source: string = "Edit"): void {
     const errorText = `${errorCount} error${errorCount > 1 ? "s" : ""}`;
     this.item.text = `$(warning) ${source}: ${errorText} introduced`;
     this.item.backgroundColor = new vscode.ThemeColor(

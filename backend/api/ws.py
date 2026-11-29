@@ -542,7 +542,8 @@ async def handle_observer_event(ws: WebSocket, session_id: int, msg: dict):
     Handles Copilot Observer milestone events from the VS Code extension.
 
     Flow:
-      - copilot_start: Instantly plays spoken alert ("Copilot is generating code in {file}...")
+      - copilot_start: Instantly plays spoken alert ("Code is coming into {file}.")
+      - outside_edit: files saved by a tool outside the editor, summed up in one sentence
       - copilot_complete: Groq LLM analyzes code_snippet and generates architectural summary
                           (what the file does & why it is necessary) -> Sarvam TTS narration.
     """
@@ -552,7 +553,7 @@ async def handle_observer_event(ws: WebSocket, session_id: int, msg: dict):
 
     try:
         if event_type == "copilot_start":
-            narration = f"Copilot is generating code in {target_file}."
+            narration = f"Code is coming into {target_file}."
         else:
             # Generate summary narration matching STREAM.md specifications
             narration = await diff_intelligence.generate_observer_summary(msg)

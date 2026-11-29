@@ -71,6 +71,11 @@ Eliminates "dead air" when GitHub Copilot, inline completions, or automated agen
   2. **Floating Editor HUD Banner**: High-contrast, WCAG 2.1 AAA compliant top banner embedded directly at the top of the active editor.
   3. **Accessible Status Bar**: Live update status item readable on-demand by standard screen readers.
   4. **Backend Voice Summarization**: Sends exact inserted code snippets to Groq LLM (`openai/gpt-oss-120b`) to generate a 2-sentence architectural summary explaining **what the code does and why it is necessary** for the application architecture.
+* **Tools outside the editor** (Claude Code, other agents, scripts, git) write straight to disk (`src/observer/outside-edits.ts`):
+  * A saved change counts when the file is not open in VS Code, or is open with unsaved edits. (An open, saved file is reloaded by VS Code, and the classifier above sees the new text.) VS Code's own saves never count.
+  * Changes are gathered while the tool keeps writing and told once it has been quiet for 2.5 s: "Changed outside the editor: ws.py and wake.py. Adds a retry to the wake listener. 12 lines added, 3 removed." Lines are counted against the file's text when it was last opened, saved or changed, or its last commit.
+  * No tool is named: Angizo can't tell Copilot, Claude or a paste apart, so it says what changed, not who changed it.
+  * Not covered: a crash in a command the tool runs in its own process. Only VS Code's terminals are watched.
 * **`AuthorTracker` Coordination**:
   * Dynamically attributes active files to `"copilot"` or `"user"`, suppressing false syntax error alerts while Copilot is mid-stream and resuming manual checks after cooldown.
 * **Toggle Command**: `Angizo: Toggle Copilot Observer (Mute/Unmute)`.

@@ -11,6 +11,7 @@
 
 import * as vscode from "vscode";
 import { AngizoWsClient } from "../ws-client";
+import { OutsideEdits, OutsideEditBatch } from "./outside-edits";
 
 // --- Event Types ------------------------------------------------------------
 
@@ -20,6 +21,7 @@ export type CopilotEventType =
   | "copilot_complete"
   | "file_created"
   | "dependency_updated"
+  | "outside_edit"
   | "diagnostic_result";
 
 export interface CopilotObserverEvent {
@@ -34,6 +36,8 @@ export interface CopilotObserverEvent {
   dependencyFile?: string;
   /** file_created only: true when AI insertions happened around the time the file appeared */
   byAi?: boolean;
+  /** outside_edit only: lines removed across the files */
+  linesRemovedOutside?: number;
 }
 
 // --- Constants ---------------------------------------------------------------
@@ -49,6 +53,10 @@ const FILE_CREATED_SETTLE_MS = 2000;
 
 /** File system watchers can fire twice for one new file; ignore repeats within this window */
 const DUPLICATE_EVENT_MS = 3000;
+/** A change this soon after a file appeared is the file being written for the first time */
+const JUST_CREATED_MS = 1000;
+/** Folders whose files are never announced (dependencies, git's own files, build output) */
+const IGNORED_FOLDERS = new Set(["node_modules", ".git", "__pycache__", ".venv", "out", "dist", ".next", "build"]);
 
 /** Dependency files that signal a package install / update */
 const DEPENDENCY_FILES = new Set([
@@ -84,6 +92,9 @@ export class CopilotWatcher {
   // Mute toggle
   private muted = false;
 
+  // Files changed on disk by a tool outside the editor (Claude Code, an agent, a script)
+  private readonly outside = new OutsideEdits((batch) => this.reportOutside(batch));
+
   constructor(
     onEvent: (event: CopilotObserverEvent) => void,
     wsClient?: AngizoWsClient
@@ -109,7 +120,11 @@ export class CopilotWatcher {
       (event) => this.onDiagnosticsChanged(event)
     );
 
-    this.disposables.push(textWatcher, fsWatcher, diagWatcher);
+    // 4. What open files hold on disk, so an outside change to one is counted correctly
+    for (const doc of vscode.workspace.textDocuments) this.outside.opened(doc);
+    const openWatcher = vscode.workspace.onDidOpenTextDocument((doc) => this.outside.opened(doc));
+
+    this.disposables.push(textWatcher, fsWatcher, diagWatcher, openWatcher, this.outside);
     context.subscriptions.push(...this.disposables);
     console.log("[CopilotWatcher] Activated.");
   }
@@ -165,6 +180,7 @@ export class CopilotWatcher {
 
     const fileName = vscode.workspace.asRelativePath(uri.fsPath);
     if (this.shouldIgnorePath(fileName)) return;
+    this.outside.remember(uri); // later changes to it are counted from what it held now
 
     const now = Date.now();
     const seenAt = this.recentlyCreated.get(fileName);
@@ -202,7 +218,47 @@ export class CopilotWatcher {
           file: fileName,
         });
       }
+      return;
     }
+    if (this.shouldIgnorePath(fileName)) return;
+    // The change event that comes with a new file: the create event reports that one
+    const createdAt = this.recentlyCreated.get(fileName);
+    const justCreated = createdAt !== undefined && Date.now() - createdAt < JUST_CREATED_MS;
+    void this.outside.changed(uri, justCreated);
+  }
+
+  /** A batch of changes made outside the editor, once the tool has gone quiet. */
+  private reportOutside(batch: OutsideEditBatch): void {
+    if (this.muted) return;
+    let errorCount = 0;
+    let warningCount = 0;
+    const root = vscode.workspace.workspaceFolders?.[0]?.uri;
+    for (const file of batch.files) {
+      if (!root) break;
+      for (const d of vscode.languages.getDiagnostics(vscode.Uri.joinPath(root, file))) {
+        if (d.severity === vscode.DiagnosticSeverity.Error) errorCount++;
+        else if (d.severity === vscode.DiagnosticSeverity.Warning) warningCount++;
+      }
+    }
+    this.emit({
+      type: "outside_edit",
+      file: batch.files[0],
+      modifiedFiles: batch.files,
+      linesAdded: batch.linesAdded,
+      linesRemovedOutside: batch.linesRemoved,
+      errorCount,
+      warningCount,
+    });
+    this.wsClient?.sendObserverEvent({
+      event_type: "outside_edit",
+      file: batch.files[0],
+      modified_files: batch.files,
+      lines_added: batch.linesAdded,
+      lines_removed: batch.linesRemoved,
+      error_count: errorCount,
+      warning_count: warningCount,
+      code_snippet: batch.snippet,
+    });
   }
 
   private onDiagnosticsChanged(event: vscode.DiagnosticChangeEvent): void {
@@ -300,11 +356,9 @@ export class CopilotWatcher {
   }
 
   private shouldIgnorePath(fileName: string): boolean {
-    const ignoredSegments = [
-      "node_modules", ".git", "__pycache__", ".venv",
-      "out/", "dist/", ".next/", "build/",
-    ];
-    return ignoredSegments.some((seg) => fileName.includes(seg));
+    // Whole folder names only: ".git" must not hide ".gitignore" or ".github/"
+    const folders = fileName.split(/[\\/]/).slice(0, -1);
+    return folders.some((f) => IGNORED_FOLDERS.has(f));
   }
 
   dispose(): void {

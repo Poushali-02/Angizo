@@ -2,6 +2,30 @@
 
 All notable changes to Angizo, newest first. Each entry names the branch it came from; all are merged into `main` through pull requests.
 
+## 2026-11-29: Angizo notices files changed by tools outside the editor (branch `fix/outside-edits`)
+
+### Fixed
+- **Changes saved by a tool outside VS Code are now told** (`angizo-extension/src/observer/outside-edits.ts`). Claude Code and other agents write straight to disk, so Angizo used to notice them only in files open in the editor. Tested in a real VS Code window, writing files the way such a tool does:
+
+  | What the outside tool did | Before | Now |
+  |---|---|---|
+  | Edited a file open in the editor (saved) | told | told (unchanged) |
+  | Edited a file that isn't open | **nothing** | told |
+  | Edited an open file that has unsaved edits | **nothing** | told |
+  | Created a file | told | told (unchanged) |
+  | Wrote broken code into an open file | told, with the syntax error | same |
+  | Ran a command that crashed in its own process | nothing | nothing (only VS Code's terminals are watched) |
+
+  - Several files written in a row become **one** summary once the tool has been quiet for 2.5 s: which files, lines added and removed, and what the added code does (one sentence from the LLM, from the added lines only).
+  - Lines are counted against what the file last held (when it was opened, saved or changed), or its last commit.
+  - VS Code's own saves are not reported.
+- **Edits are no longer credited to Copilot.** Angizo can't tell Copilot, Claude, another AI extension or a paste apart, so the narration, the status bar, the editor banner and the panel now say what changed ("6 lines added to ws.py", "New file payment.py created", "Changed outside the editor: ..."), not who changed it. The LLM prompt no longer says the code came from Copilot either.
+- `.gitignore` and `.github/` files were skipped because the ignore rule matched `.git` anywhere in a path; it now matches whole folder names only.
+
+### Tests
+- Backend: 256 passed (new: the outside-edit summary with and without code, and new-file wording that names no tool).
+- End-to-end (VS Code): 17 passed, with 3 new checks: changes to two closed files become one summary with the added code, said once; an outside change to an open file with unsaved edits is reported; saving in VS Code is not.
+
 ## 2026-11-29: The panel shows what Angizo is doing, not a chat (branch `feat/panel-status-board`)
 
 ### Changed
