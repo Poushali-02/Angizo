@@ -2,6 +2,26 @@
 
 All notable changes to Angizo, newest first. Each entry names the branch it came from; all are merged into `main` through pull requests.
 
+## 2026-11-29: One voice, agreed per window (branch `fix/one-voice`, extension 0.3.0)
+
+### Fixed
+- **Angizo was heard twice.** The backend started speaking in 0.2, but a VS Code window still running older Angizo code (open since before, never reloaded) didn't know: its panel read every line again with Windows' built-in voice. Each side guessed from the messages who should speak, so a version mismatch meant two voices.
+
+### Changed
+- **Who speaks is now agreed, every time a window connects** (protocol 2):
+  - The window says `hello`: `{"protocol": 2, "client": "angizo-vscode", "version": "0.3.0", "voice": "backend" | "panel"}` (new setting `angizo.voiceOutput`, `backend` by default).
+  - The backend answers `hello_ack` with `voice` and the reason, and logs it ("angizo-vscode 0.3.0: the backend speaks (the backend plays it on this computer's speaker)").
+  - The backend speaks only if the window asked, `ANGIZO_VOICE` allows it, the window is on the same computer (a hosted backend can't reach the user's speakers), and a speaker opens. Its speaker is only opened then.
+  - A window that never says hello, meaning any Angizo before 0.3.0, gets the panel voice: the backend stays silent and leaves the audio in. One voice whichever versions meet.
+  - A window can ask again at any time (the setting changed); the backend stops its own voice before handing over.
+- **The panel follows the decision instead of guessing.** The only place it can use the system voice speaks only when the panel is the voice. Before the answer, nothing is said; spoken lines asked for meanwhile wait and then go to whichever side speaks. When the backend goes away, the panel becomes the voice, so it can say the backend is down.
+- States the panel must always know (who speaks, the cat's state, hands-free, the floating cat) are sent again whenever the panel loads, so they can't be lost or arrive late.
+- A backend from before the agreement (0.2) still works with this extension: it rejects `hello` (that error is hidden) and marks its messages as spoken by itself, which counts as "backend".
+
+### Tests
+- Backend: 271 passed. New: a window that never says hello keeps the panel voice and no speaker is even opened; a local window asking for the backend gets it; the panel speaks when the window asks for it, `ANGIZO_VOICE=panel`, the window is on another computer, or no speaker opens; switching mid-session stops the backend first; over a real socket, the hello exchange, an old window getting the audio, and a remote window.
+- End-to-end (VS Code): 21 passed. New: hello is the first message with the version and setting; while the backend speaks, spoken lines go to it; changing `angizo.voiceOutput` asks again and the panel takes over, with nothing sent to the backend to say.
+
 ## 2026-11-29: Fixes from the first live end-to-end run (branch `fix/atomic-saves`, extension 0.2.1)
 
 A live run (the real backend, the sandbox playground open in VS Code, files edited by Claude Code, and the voice git agent asked for the status and to commit) turned up these:

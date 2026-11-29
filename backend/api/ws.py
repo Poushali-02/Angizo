@@ -629,10 +629,19 @@ async def handle_manual_observer_event(ws: WebSocket, session_id: int, msg: dict
 
 
 def _make_speaker(**callbacks):
-    """A Speaker for a new session, or None to leave the voice to the panel."""
-    if not (voice_out.wanted() and voice_out.speaker_available()):
+    """A Speaker, once a window and the backend agree that the backend speaks; None if no speaker opens."""
+    if not voice_out.speaker_available():
         return None
     return voice_out.Speaker(**callbacks)
+
+
+LOCAL_HOSTS = {"127.0.0.1", "::1", "localhost"}
+
+
+def _client_is_local(ws) -> bool:
+    """Is the VS Code window on this computer? Only then are this computer's speakers its user's."""
+    host = getattr(getattr(ws, "client", None), "host", "") or ""
+    return host in LOCAL_HOSTS or host.startswith("127.")
 
 
 def _speech_started(session_id):
@@ -667,18 +676,17 @@ async def ws_session(ws: WebSocket):
 
     def speaking(on: bool, cut_off: bool = False):
         # The floating cat shows it, even with the panel closed
-        asyncio.create_task(raw_ws.send_json({"type": "speech_status", "speaking": on, "voice": "backend"}))
+        asyncio.create_task(raw_ws.send_json({"type": "speech_status", "speaking": on}))
         if on:
             _speech_started(session_id)
         else:
             _speech_finished(session_id, cut_off)
 
-    # Angizo's voice plays from here, not from the panel (api/voice_router.py)
+    # Who speaks, the backend or the panel, is agreed with the window (api/voice_router.py).
+    # Until it says hello, the panel does: that is all a window before Angizo 0.3.0 can do.
     ws = attach_speaker(raw_ws, asyncio.get_running_loop(), on_start=lambda: speaking(True),
                         on_done=lambda: speaking(False), on_stop=lambda: speaking(False, cut_off=True),
                         make_speaker=_make_speaker)
-    if ws.local:
-        logger.info("Angizo's voice plays from the backend")
     session_states[session_id] = _new_session()
     session_audio_buffers[session_id] = bytearray()
     
@@ -732,7 +740,11 @@ async def ws_session(ws: WebSocket):
             elif msg_type == "greet":
                 asyncio.create_task(greet(ws, session_id, bool(msg.get("hearing_on"))))
 
-            elif msg_type == "speech_start":  # the panel plays the voice (ANGIZO_VOICE=panel)
+            elif msg_type == "hello":
+                # The window says what it is and where it wants the voice; the answer decides it
+                await raw_ws.send_json(ws.negotiate(msg, client_is_local=_client_is_local(raw_ws)))
+
+            elif msg_type == "speech_start":  # the panel plays the voice
                 _speech_started(session_id)
 
             elif msg_type == "speech_done":

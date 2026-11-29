@@ -24,6 +24,7 @@ import { ObserverStatusBar } from "./observer/observer-status-bar";
 import { ObserverHud } from "./observer/observer-hud";
 import { CatOverlay, findPython } from "./cat-overlay";
 import { CatMood } from "./cat-mood";
+import { PROTOCOL, VoiceAgreement, VoiceMode } from "./voice-mode";
 
 let view: AngizoView | undefined;
 let wsClient: AngizoWsClient | undefined;
@@ -41,6 +42,7 @@ let observerHud: ObserverHud | undefined;
 export interface AngizoApi {
   readonly viewReady: boolean;
   readonly panelVisible: boolean;
+  readonly voiceMode: string;
 }
 
 export function activate(context: vscode.ExtensionContext): AngizoApi {
@@ -87,7 +89,7 @@ export function activate(context: vscode.ExtensionContext): AngizoApi {
   const syncCat = () => {
     const on = catWanted() ? catOverlay.start() : (catOverlay.stop(), false);
     // While the cat floats, the panel does not show a second one
-    angizoView.postMessage({ type: "floating_cat", on });
+    angizoView.postState("floating_cat", { type: "floating_cat", on });
   };
   syncCat();
   catOverlay.onClick(() => void vscode.commands.executeCommand("angizo.toggleMic"));
@@ -116,7 +118,7 @@ export function activate(context: vscode.ExtensionContext): AngizoApi {
   statusItem.show();
   mood.onChange((state) => {
     catOverlay.setState(state);
-    angizoView.postMessage({ type: "cat_state", state });
+    angizoView.postState("cat_state", { type: "cat_state", state });
     showMood(state);
   });
   wsClient.on("message", (msg) => mood.fromBackend(msg));
@@ -149,31 +151,57 @@ export function activate(context: vscode.ExtensionContext): AngizoApi {
       catOverlay.toCorner();
     })
   );
-  // --- Angizo's voice plays from the backend (backend/api/voice_router.py) ---
-  // Its messages say "voice": "backend". Then the beeps and short spoken lines the extension
-  // used to hand the panel go to the backend instead, and the panel can stay closed.
-  // A backend started with ANGIZO_VOICE=panel (or with no speaker) leaves it all to the panel.
-  let backendVoice = false;
-  wsClient.on("message", (msg: { voice?: string }) => {
-    backendVoice = !!msg && msg.voice === "backend";
-  });
-  wsClient.on("disconnected", () => {
-    backendVoice = false;
+  // --- Who speaks: the backend or the panel, agreed with the backend (src/voice-mode.ts) ---
+  // Exactly one voice. While the backend speaks, the beeps and short lines the extension wants
+  // said go to it, and the panel stays silent; while the panel speaks, they go to the panel.
+  // Until the backend has answered, such lines wait, so none is said twice or lost.
+  const voiceSetting = () =>
+    vscode.workspace.getConfiguration("angizo").get<string>("voiceOutput", "backend") === "panel" ? "panel" : "backend";
+  const voice = new VoiceAgreement(wsClient, () => ({
+    type: "hello",
+    protocol: PROTOCOL,
+    client: "angizo-vscode",
+    version: String(context.extension.packageJSON.version ?? "?"),
+    voice: voiceSetting(),
+  }));
+  const waiting: unknown[] = []; // lines asked for before the backend answered
+  const deliver = (message: unknown): boolean => {
+    const m = message as { type?: string; earconType?: string; text?: string };
+    if (voice.mode === "backend" && wsClient?.isConnected) {
+      if (m.type === "play_earcon") wsClient.notify({ type: "earcon", name: m.earconType });
+      else if (m.type === "speak_text") wsClient.notify({ type: "say", text: m.text });
+      return true;
+    }
+    return false; // the panel says it
+  };
+  const showVoice = (mode: VoiceMode) => angizoView.postState("voice_mode", { type: "voice_mode", mode });
+  showVoice(voice.mode);
+  voice.onChange((mode) => {
+    showVoice(mode);
+    if (mode === "unknown") return;
+    for (const message of waiting.splice(0)) if (!deliver(message)) angizoView.postMessage(message);
   });
   angizoView.setRouter((message) => {
-    const m = message as { type?: string; earconType?: string; text?: string };
-    if (!backendVoice || !wsClient || !wsClient.isConnected || !m) return false;
-    if (m.type === "play_earcon") {
-      wsClient.notify({ type: "earcon", name: m.earconType });
+    const m = message as { type?: string };
+    if (!m) return false;
+    if (m.type === "stop_speech") {
+      if (voice.mode === "backend") wsClient?.notify({ type: "stop_speech" });
+      waiting.length = 0;
+      return false; // the panel stops too
+    }
+    if (m.type !== "play_earcon" && m.type !== "speak_text") return false;
+    if (voice.mode === "unknown") {
+      if (m.type === "speak_text") waiting.push(message); // a beep is only useful now; a sentence can wait
       return true;
     }
-    if (m.type === "speak_text") {
-      wsClient.notify({ type: "say", text: m.text });
-      return true;
-    }
-    if (m.type === "stop_speech") wsClient.notify({ type: "stop_speech" }); // and the panel stops too
-    return false;
+    return deliver(message);
   });
+  context.subscriptions.push(
+    new vscode.Disposable(() => voice.dispose()),
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration("angizo.voiceOutput")) voice.refresh();
+    })
+  );
 
   // --- The panel: closed until asked for (Ctrl+Alt+P, right-click on the cat, the status bar) ---
   async function togglePanel(): Promise<void> {
@@ -246,7 +274,7 @@ export function activate(context: vscode.ExtensionContext): AngizoApi {
   const HEARING_KEY = "angizo.hearingOn";
   let hearingOn = context.globalState.get<boolean>(HEARING_KEY, false);
   let greeted = false;
-  angizoView.postMessage({ type: "hearing_toggled", on: hearingOn }); // the panel's switch starts right
+  angizoView.postState("hearing", { type: "hearing_toggled", on: hearingOn }); // the panel's switch starts right
   const sayInPanel = (text: string) => angizoView.postMessage({ type: "speak_text", text });
 
   wsClient.on("connected", () => {
@@ -271,7 +299,7 @@ export function activate(context: vscode.ExtensionContext): AngizoApi {
     if (!catOverlay.badge(hearingOn)) {
       vscode.window.setStatusBarMessage(`$(${hearingOn ? "unmute" : "mute"}) Angizo hands-free ${hearingOn ? "on" : "off"}`, 1500);
     }
-    angizoView.postMessage({ type: "hearing_toggled", on: hearingOn });
+    angizoView.postState("hearing", { type: "hearing_toggled", on: hearingOn });
     if (!wsClient || !wsClient.isConnected) {
       sayInPanel(hearingOn ? "Hearing will turn on when the backend starts." : "Hearing off.");
       return;
@@ -557,6 +585,9 @@ export function activate(context: vscode.ExtensionContext): AngizoApi {
     },
     get panelVisible() {
       return angizoView.visible;
+    },
+    get voiceMode() {
+      return voice.mode;
     },
   };
 }

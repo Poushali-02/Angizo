@@ -35,6 +35,7 @@ export class AngizoView implements vscode.WebviewViewProvider, vscode.Disposable
   private queue: unknown[] = [];
   private resolving: Promise<void> | undefined;
   private router: ((message: unknown) => boolean) | undefined;
+  private readonly states = new Map<string, unknown>(); // latest of each, sent first on every load
   private readonly received = new vscode.EventEmitter<any>();
   private readonly disposables: vscode.Disposable[] = [this.received];
 
@@ -72,6 +73,7 @@ export class AngizoView implements vscode.WebviewViewProvider, vscode.Disposable
       view.webview.onDidReceiveMessage((msg) => {
         if (msg && msg.type === "webview_ready") {
           this.ready = true;
+          for (const state of this.states.values()) void view.webview.postMessage(state);
           this.flush();
           return;
         }
@@ -83,6 +85,15 @@ export class AngizoView implements vscode.WebviewViewProvider, vscode.Disposable
       })
     );
     view.webview.html = this.renderHtml(view.webview);
+  }
+
+  /**
+   * A state the webview must always know (who speaks, the cat's state): kept, and sent again
+   * first whenever the webview loads, so it can't be lost from the queue or arrive late.
+   */
+  postState(key: string, message: unknown): void {
+    this.states.set(key, message);
+    if (this.view && this.ready) void this.view.webview.postMessage(message);
   }
 
   /** Send a message to the webview, or queue it until the webview is ready. */

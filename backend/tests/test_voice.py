@@ -199,30 +199,95 @@ class FakeSpeaker:
         self.calls.append(("close",))
 
 
-def test_router_without_a_speaker_changes_nothing():
-    r = VoiceRouter(FakeWs(), None)
+HELLO = {"type": "hello", "protocol": 2, "client": "angizo-vscode", "version": "0.3.0", "voice": "backend"}
+
+
+@pytest.fixture
+def backend_allowed(monkeypatch):
+    monkeypatch.setenv("ANGIZO_VOICE", "backend")
+
+
+def speaking_router(speaker):
+    r = VoiceRouter(FakeWs(), lambda: speaker)
+    ack = r.negotiate(HELLO, client_is_local=True)
+    assert ack["voice"] == "backend", ack
+    return r
+
+
+# ── Who speaks: the agreement with the window ────────────────────────────────
+
+def test_a_window_that_never_says_hello_keeps_its_panel_voice(backend_allowed):
+    """Any Angizo before 0.3.0: the backend stays silent and leaves the audio in, so one voice."""
+    made = []
+    r = VoiceRouter(FakeWs(), lambda: made.append(1) or FakeSpeaker())
     msg = {"type": "action_result", "detail": "ok", "audio_base64": "UklGRxxx"}
     assert r.route(msg) is msg
-    assert not r.local
+    assert not r.local and made == []  # no speaker is even opened
 
 
-def test_router_plays_a_clip_and_keeps_the_text():
+def test_a_local_window_asking_for_the_backend_gets_it(backend_allowed):
+    r = VoiceRouter(FakeWs(), lambda: FakeSpeaker())
+    ack = r.negotiate(HELLO, client_is_local=True)
+    assert ack == {"type": "hello_ack", "protocol": 2, "voice": "backend",
+                   "reason": "the backend plays it on this computer's speaker"}
+    assert r.local
+
+
+@pytest.mark.parametrize("hello, local, env, speaker, reason", [
+    ({**HELLO, "voice": "panel"}, True, "backend", True, "the window asked for the panel"),
+    (HELLO, True, "panel", True, "ANGIZO_VOICE=panel on the backend"),
+    (HELLO, False, "backend", True, "the window is on another computer than the backend"),
+    (HELLO, True, "backend", False, "the backend found no speaker"),
+    ({"type": "hello"}, True, "backend", True, "the window asked for the panel"),
+])
+def test_every_other_case_leaves_the_voice_to_the_panel(monkeypatch, hello, local, env, speaker, reason):
+    monkeypatch.setenv("ANGIZO_VOICE", env)
+    r = VoiceRouter(FakeWs(), lambda: FakeSpeaker() if speaker else None)
+    ack = r.negotiate(hello, client_is_local=local)
+    assert (ack["voice"], ack["reason"]) == ("panel", reason)
+    msg = {"type": "action_result", "detail": "ok", "audio_base64": "UklGRxxx"}
+    assert r.route(msg) is msg  # the audio stays for the panel
+
+
+def test_switching_to_the_panel_mid_session_silences_the_backend_first(backend_allowed):
     sp = FakeSpeaker()
-    r = VoiceRouter(FakeWs(), sp)
+    r = speaking_router(sp)
+    r.route({"type": "action_result", "detail": "a long answer", "audio_base64": "UklGRxxx"})
+    ack = r.negotiate({**HELLO, "voice": "panel"}, client_is_local=True)
+    assert ack["voice"] == "panel" and ("stop",) in sp.calls
+    msg = {"type": "action_result", "detail": "next", "audio_base64": "UklGRyyy"}
+    assert r.route(msg) is msg  # from now on the panel plays it
+    assert r.negotiate(HELLO, client_is_local=True)["voice"] == "backend"  # and back again
+
+
+def test_messages_from_vscode_about_the_voice_are_ignored_while_the_panel_speaks(backend_allowed):
+    sp = FakeSpeaker()
+    r = VoiceRouter(FakeWs(), lambda: sp)
+    r.negotiate({**HELLO, "voice": "panel"}, client_is_local=True)
+    r.stop_speech()
+    r.earcon("tick")
+    assert sp.calls == []
+
+
+# ── While the backend speaks ─────────────────────────────────────────────────
+
+def test_router_plays_a_clip_and_keeps_the_text(backend_allowed):
+    sp = FakeSpeaker()
+    r = speaking_router(sp)
     out = r.route({"type": "action_result", "detail": "Committed.", "audio_base64": "UklGRxxx"})
-    assert out == {"type": "action_result", "detail": "Committed.", "audio_base64": "", "voice": "backend"}
+    assert out == {"type": "action_result", "detail": "Committed.", "audio_base64": ""}
     assert sp.calls == [("clip", "UklGRxxx")]
 
 
-def test_router_leaves_audio_it_cannot_play_for_the_panel():
-    r = VoiceRouter(FakeWs(), FakeSpeaker(playable=False))
+def test_router_leaves_audio_it_cannot_play_for_the_panel(backend_allowed):
+    r = speaking_router(FakeSpeaker(playable=False))
     out = r.route({"type": "audio_narration", "narration": "hi", "audio_base64": "SUQzmp3"})
-    assert out["audio_base64"] == "SUQzmp3" and out["voice"] == "backend"
+    assert out["audio_base64"] == "SUQzmp3"
 
 
-def test_router_plays_a_stream_and_sends_no_chunks():
+def test_router_plays_a_stream_and_sends_no_chunks(backend_allowed):
     sp = FakeSpeaker()
-    r = VoiceRouter(FakeWs(), sp)
+    r = speaking_router(sp)
     head = r.route({"type": "action_result", "detail": "Long answer", "audio_base64": "", "audio_stream": "s7"})
     assert head["audio_stream"] == "" and head["detail"] == "Long answer"
     pcm = base64.b64encode(b"\x01\x00" * 100).decode()
@@ -231,9 +296,9 @@ def test_router_plays_a_stream_and_sends_no_chunks():
     assert sp.calls == [("open", "s7"), ("chunk", "s7", 200, 24000), ("end", "s7", "")]
 
 
-def test_router_beeps_for_the_mic_and_stops_on_barge_in():
+def test_router_beeps_for_the_mic_and_stops_on_barge_in(backend_allowed):
     sp = FakeSpeaker()
-    r = VoiceRouter(FakeWs(), sp)
+    r = speaking_router(sp)
     r.route({"type": "mic_status", "state": "recording"})
     r.route({"type": "mic_status", "state": "recording"})
     r.route({"type": "mic_status", "state": "transcribing"})
@@ -242,12 +307,12 @@ def test_router_beeps_for_the_mic_and_stops_on_barge_in():
     assert sp.calls == [("earcon", "mic_on"), ("earcon", "mic_off"), ("stop",)]
 
 
-def test_router_ticks_until_the_answer(monkeypatch):
+def test_router_ticks_until_the_answer(monkeypatch, backend_allowed):
     monkeypatch.setattr("api.voice_router.TICK_EVERY_S", 0.02)
     sp = FakeSpeaker()
 
     async def run():
-        r = VoiceRouter(FakeWs(), sp)
+        r = speaking_router(sp)
         r.route({"type": "ack", "text": "On it.", "audio_base64": ""})
         await asyncio.sleep(0.3)  # about 15 ticks; a busy machine still fits 3
         r.route({"type": "action_result", "detail": "done"})
@@ -260,7 +325,7 @@ def test_router_ticks_until_the_answer(monkeypatch):
     assert sp.calls.count(("earcon", "tick")) == ticks  # no tick after the answer
 
 
-def test_attach_speaker_runs_callbacks_on_the_event_loop():
+def test_the_speaker_is_made_on_agreement_and_calls_back_on_the_event_loop(backend_allowed):
     seen = []
 
     async def run():
@@ -272,6 +337,8 @@ def test_attach_speaker_runs_callbacks_on_the_event_loop():
 
         r = attach_speaker(FakeWs(), loop, on_start=lambda: seen.append(threading.current_thread().name),
                            on_done=lambda: None, on_stop=lambda: None, make_speaker=make)
+        assert seen == []  # nothing is opened before the window says hello
+        r.negotiate(HELLO, client_is_local=True)
         await asyncio.sleep(0.01)
         return r
 
@@ -279,22 +346,54 @@ def test_attach_speaker_runs_callbacks_on_the_event_loop():
     assert r.local and seen == [threading.main_thread().name]
 
 
-def test_answering_a_question_stops_angizo_reading_it(monkeypatch, git_repo, fake_llm, fake_voice):
-    """Alt+Y, Alt+N, the panel's buttons or a spoken yes cut off the rest of the question."""
+# ── Over a real WebSocket session ────────────────────────────────────────────
+
+def _session(monkeypatch, speaker, local=True):
     from fastapi.testclient import TestClient
 
     import api.ws as ws_module
     from main import app
 
-    speaker = FakeSpeaker()
+    monkeypatch.setenv("ANGIZO_VOICE", "backend")
     monkeypatch.setattr(ws_module, "_make_speaker", lambda **callbacks: speaker)
-    with TestClient(app) as client:
+    monkeypatch.setattr(ws_module, "_client_is_local", lambda ws: local)
+    return TestClient(app)
+
+
+def test_hello_over_the_socket_and_answering_stops_the_question(monkeypatch, git_repo, fake_llm, fake_voice):
+    """Alt+Y, Alt+N, the panel's buttons or a spoken yes cut off the rest of the question."""
+    speaker = FakeSpeaker()
+    with _session(monkeypatch, speaker) as client:
         with client.websocket_connect("/ws/session") as socket:
-            socket.send_json({"type": "set_workspace", "workspace_path": str(git_repo)})
+            socket.send_json(HELLO)
             assert socket.receive_json()["voice"] == "backend"
+            socket.send_json({"type": "set_workspace", "workspace_path": str(git_repo)})
+            assert socket.receive_json()["type"] == "workspace_ack"
             socket.send_json({"type": "confirm_response", "confirmed": False})
             socket.receive_json()  # whatever it answers (nothing was waiting)
     assert ("stop",) in speaker.calls
+
+
+def test_an_old_window_over_the_socket_gets_the_audio_and_no_backend_voice(monkeypatch, git_repo, fake_llm,
+                                                                         fake_voice):
+    speaker = FakeSpeaker()
+    with _session(monkeypatch, speaker) as client:
+        with client.websocket_connect("/ws/session") as socket:
+            socket.send_json({"type": "set_workspace", "workspace_path": str(git_repo)})
+            assert socket.receive_json()["type"] == "workspace_ack"
+            socket.send_json({"type": "say", "text": "Hearing on."})
+            msg = socket.receive_json()
+            assert msg["type"] == "audio_narration" and msg["audio_base64"]  # the panel plays it
+    assert speaker.calls == []
+
+
+def test_a_window_on_another_computer_keeps_its_panel_voice(monkeypatch, git_repo, fake_llm, fake_voice):
+    speaker = FakeSpeaker()
+    with _session(monkeypatch, speaker, local=False) as client:
+        with client.websocket_connect("/ws/session") as socket:
+            socket.send_json(HELLO)
+            ack = socket.receive_json()
+            assert ack["voice"] == "panel" and "another computer" in ack["reason"]
 
 
 def test_two_windows_take_turns_instead_of_talking_together():
