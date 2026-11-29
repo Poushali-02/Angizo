@@ -103,7 +103,7 @@ Angizo exposes native VS Code commands and accessible keyboard shortcuts:
 
 | Command Title | Command ID | Default Keybinding | Description |
 |---|---|---|---|
-| **Hands-free hearing on/off** | `angizo.toggleHearing` | `Ctrl+Alt+H` (`Cmd+Alt+H`) | Off by default. On: say the wake phrase ("Hey Jarvis" by default, `ANGIZO_WAKE_MODEL`) and talk; follow-ups need no phrase. Off closes the mic completely, so nothing is heard or spent. Kept across restarts. Needs `pip install openwakeword` in the backend. |
+| **Hands-free hearing on/off** | `angizo.toggleHearing` | `Ctrl+Alt+H` (`Cmd+Alt+H`), or the switch in the panel | Off by default. On: say "Hey Angizo, review my diff" (or "Hey Angizo", then the command). Follow-ups need no phrase. Only speech is sent to Speko, never silence; off closes the mic completely, so nothing is heard or spent. Kept across restarts. |
 | **Start/Stop Listening (Mic)** | `angizo.toggleMic` | `Ctrl+Alt+Space` (`Cmd+Alt+Space`) | Push to talk. Recording stops by itself about 1.2 s after you stop talking; press again to stop sooner. Also cuts Angizo off if it is talking. The backend must be running: it records the mic. To use another mic, set `ANGIZO_MIC_DEVICE` in `backend/.env` to part of its name (e.g. `ZEB-DUKE`). |
 | **Toggle Manual Coding Stream** | `angizo.toggleManualStream` | `Alt+M` (`Cmd+Alt+M`) | Enables/disables Intellisense syntax & terminal error interception.    |
 | **Confirm Action (Yes)** | `angizo.confirm` | `Alt+Y` (`Cmd+Alt+Y`) | Confirms a pending agent action or sensitive file access.    |

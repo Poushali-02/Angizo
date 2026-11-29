@@ -37,6 +37,11 @@ export class WebviewBridge {
           wsClient.sendTextCommand(msg.text);
         } else if (msg.type === "confirm_response") {
           wsClient.sendConfirmResponse(!!msg.confirmed);
+        } else if (msg.type === "toggle_hearing") {
+          void vscode.commands.executeCommand("angizo.toggleHearing");
+        } else if (msg.type === "speech_start") {
+          // Angizo started talking: hands-free does not take its voice for someone speaking
+          wsClient.notify({ type: "speech_start" });
         } else if (msg.type === "speech_done") {
           // The panel finished speaking: hands-free may listen for a follow-up now
           wsClient.notify({ type: "speech_done" });

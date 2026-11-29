@@ -198,6 +198,7 @@ def test_detector_scores_80_ms_frames_and_fires_once():
 
 
 def test_wake_phrase_is_read_from_the_model_name(monkeypatch):
+    monkeypatch.setenv("ANGIZO_WAKE_ENGINE", "local")
     monkeypatch.setenv("ANGIZO_WAKE_MODEL", "hey_jarvis_v0.1")
     assert wake.wake_phrase() == "Hey Jarvis"
     monkeypatch.setenv("ANGIZO_WAKE_MODEL", r"C:\models\hey_angizo.onnx")
@@ -214,6 +215,7 @@ def test_missing_engine_is_reported_not_raised(monkeypatch):
         return real_import(name, *args, **kwargs)
 
     monkeypatch.setattr(builtins, "__import__", no_openwakeword)
+    monkeypatch.setenv("ANGIZO_WAKE_ENGINE", "local")
     detector, why = wake.load_detector()
     assert detector is None and "pip install openwakeword" in why
 
@@ -248,3 +250,176 @@ def test_greeting_is_spoken_with_the_workspace_status(monkeypatch, tmp_path):
     message, text = spoken[0]
     assert message["channel"] == "greeting"
     assert ", Poushali." in text and "with 1 changed file." in text
+
+
+# ── "Hey Angizo" through Speko: the speech gate, silent sentences, match_wake ──
+
+def _speko_hands_free(monkeypatch, heard):
+    """A Speko-engine HandsFree whose silent recordings return the strings in `heard`, in order."""
+    monkeypatch.setattr(handsfree, "MicFeed", FakeFeed)
+    panel = FakePanel()
+    recordings, delivered = [], []
+    answers = list(heard)
+
+    async def record(ws, session_id, **kwargs):
+        recordings.append(kwargs)
+        return answers.pop(0) if answers else ""
+
+    async def deliver(ws, session_id, transcript):
+        delivered.append(transcript)
+
+    hf = HandsFree(panel, "s1", record, deliver=deliver, detector_loader=lambda: (wake.SPEKO, ""))
+    return hf, panel, recordings, delivered
+
+
+def _level(value):
+    return np.full((1600, 1), value, dtype=np.float32)
+
+
+async def _talk(hf, quiet=0.002, loud=0.05):
+    for _ in range(6):
+        hf.feed.on_idle(_level(quiet))   # the room
+    hf.feed.on_idle(_level(loud))        # someone starts talking...
+    hf.feed.on_idle(_level(loud))        # ...for 0.2 s: that counts
+    await _settle()
+
+
+def test_a_sentence_addressed_to_angizo_runs_the_command_in_it(monkeypatch):
+    hf, panel, recordings, delivered = _speko_hands_free(monkeypatch, ["Hey, Angiezo, review my diff."])
+
+    async def run():
+        await hf.start()
+        await _talk(hf)
+
+    asyncio.run(run())
+    first = recordings[0]
+    assert first["silent"] is True and first["deliver"] is False and first["feed"] is hf.feed
+    assert len(first["prebuffer"]) == 5            # the half second before speech, so "Hey" is kept
+    assert first["detector"].threshold == hf.gate.threshold
+    assert delivered == ["review my diff"]
+    assert {"type": "barge_in"} in panel.sent and hf.follow_up is True
+
+
+def test_talk_that_is_not_for_angizo_is_dropped_without_a_sound(monkeypatch):
+    hf, panel, recordings, delivered = _speko_hands_free(monkeypatch, ["I built Angizo for blind developers."])
+
+    async def run():
+        await hf.start()
+        await _talk(hf)
+
+    asyncio.run(run())
+    assert len(recordings) == 1 and delivered == []
+    assert {"type": "barge_in"} not in panel.sent and hf.follow_up is False
+
+
+def test_hey_angizo_alone_gets_a_blip_and_listens_for_the_command(monkeypatch):
+    hf, panel, recordings, delivered = _speko_hands_free(monkeypatch, ["Hey, anguizo.", "what is my git status"])
+
+    async def run():
+        await hf.start()
+        await _talk(hf)
+
+    asyncio.run(run())
+    assert len(recordings) == 2
+    second = recordings[1]
+    assert not second.get("silent") and second.get("deliver", True) is True  # an ordinary, visible recording
+    assert hf.follow_up is True
+
+
+def test_angizos_own_voice_does_not_open_the_gate(monkeypatch):
+    hf, panel, recordings, delivered = _speko_hands_free(monkeypatch, ["Hey Angizo review my diff"])
+
+    async def run():
+        await hf.start()
+        hf.speaking = True
+        await _talk(hf)
+
+    asyncio.run(run())
+    assert recordings == []
+
+
+def test_speech_gate_needs_two_loud_blocks_and_follows_the_room():
+    gate = wake.SpeechGate()
+    for _ in range(5):
+        assert gate.feed(0.002) is False          # learning the room
+    assert gate.threshold == max(gate.min_level, gate.factor * 0.002)
+    assert gate.feed(0.05) is False               # one loud block: a click
+    assert gate.feed(0.001) is False
+    assert gate.feed(0.05) is False and gate.feed(0.05) is True
+    before = gate.noise
+    gate.feed(0.003)
+    assert gate.noise > before                    # a louder room raises the threshold slowly
+
+
+def test_match_wake_finds_the_name_only_at_the_start():
+    cases = {
+        "Hey, Angiezo, what is my Git status?": "what is my git status",   # heard live
+        "Anghizo, review my diff.": "review my diff",                       # heard live
+        "Hey, anguizo.": "",                                                # heard live
+        "okay and gizo commit my changes": "commit my changes",
+        "I built Angizo for blind developers.": None,                       # heard live: a mention, not a call
+        "hey jarvis review": None,
+        "Angela, review my diff": None,
+        "": None,
+    }
+    for said, expected in cases.items():
+        assert wake.match_wake(said) == expected, said
+
+
+def test_hey_angizo_needs_speko(monkeypatch):
+    import config
+    monkeypatch.delenv("ANGIZO_WAKE_ENGINE", raising=False)
+    monkeypatch.setattr(config, "SPEKO_API_KEY", "")
+    detector, why = wake.load_detector()
+    assert detector is None and "Speko" in why
+    monkeypatch.setattr(config, "SPEKO_API_KEY", "sk_test")
+    monkeypatch.setattr(config, "SPEECH_PROVIDER", "speko")
+    assert wake.load_detector() == (wake.SPEKO, "")
+    assert wake.wake_phrase() == "Hey Angizo"
+
+
+def test_a_silent_recording_tells_the_panel_nothing(monkeypatch):
+    import sys
+    import types
+    from api import ws as ws_module
+    from tools import sarvam_stt
+    from tools.vad import SilenceDetector
+
+    rate = 16000
+    speech = (0.2 * np.sin(np.arange(rate // 10) / 3)).astype(np.float32).reshape(-1, 1)
+    quiet = np.full((rate // 10, 1), 0.0005, dtype=np.float32)
+
+    class Feed:
+        device_name = "fake"
+
+        def capture(self, callback):
+            import contextlib
+
+            @contextlib.contextmanager
+            def ctx():
+                for block in [speech] * 5 + [quiet] * 20:
+                    callback(block, len(block), None, None)
+                yield self
+            return ctx()
+
+    uploads, ran = [], []
+
+    async def fake_upload(pcm, sample_rate=16000):
+        uploads.append(len(pcm))
+        return "Hey Angizo review my diff"
+
+    async def fake_agent(ws, session_id, transcript):
+        ran.append(transcript)
+
+    monkeypatch.setitem(sys.modules, "sounddevice", types.SimpleNamespace())
+    monkeypatch.setattr(sarvam_stt.sarvam_stt_client, "transcribe_pcm_bytes", fake_upload)
+    monkeypatch.setattr(ws_module, "handle_voice_transcript", fake_agent)
+    detector = SilenceDetector(calibrate_ms=0)
+    detector.threshold = 0.01
+    panel = FakePanel()
+    heard = asyncio.run(ws_module.record_backend_audio(panel, "s2", feed=Feed(), prebuffer=[speech] * 3,
+                                                       detector=detector, silent=True, deliver=False))
+    assert heard == "Hey Angizo review my diff"
+    assert panel.sent == [] and ran == []
+    # prebuffer (3) + speech (5) + the 1.2 s of quiet that ends it (12), as 16-bit samples
+    assert uploads == [(3 + 5 + 12) * 1600 * 2]
