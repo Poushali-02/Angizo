@@ -374,19 +374,123 @@
   // Queues earcon sounds and cloud TTS narration so they play one after another
   // without overlap or stutter. Higher priority items can interrupt lower ones.
   // ═══════════════════════════════════════════════════════════════════════════
+  // ═══════════════════════════════════════════════════════════════════════════
+  // SpeechStreams — a reply streamed from Speko, as raw 16-bit PCM chunks.
+  // Each chunk becomes an AudioBuffer scheduled right after the previous one, so the reply
+  // starts playing when its first chunk arrives instead of when the whole clip is ready.
+  // ═══════════════════════════════════════════════════════════════════════════
+  const SpeechStreams = {
+    _streams: {},      // id -> { chunks: [{pcm, rate}], done, failed, fallbackB64, player }
+    _cancelled: new Set(),
+
+    get(id) {
+      if (!this._streams[id]) {
+        this._streams[id] = { chunks: [], done: false, failed: false, fallbackB64: '', player: null };
+      }
+      return this._streams[id];
+    },
+
+    /** An audio_chunk message from the backend. */
+    receive(msg) {
+      if (!msg.stream || this._cancelled.has(msg.stream)) return;
+      const st = this.get(msg.stream);
+      if (msg.pcm_base64) st.chunks.push({ pcm: msg.pcm_base64, rate: msg.sample_rate || 24000 });
+      if (msg.done) {
+        st.done = true;
+        st.failed = !!msg.failed;
+        st.fallbackB64 = msg.audio_base64 || '';
+      }
+      if (st.player) st.player.pump();
+    },
+
+    /** Play stream `id`; calls onEnd once, when it has finished or was stopped. */
+    play(id, fallbackText, onEnd) {
+      const st = this.get(id);
+      const ctx = getEarconContext();
+      let nextAt = 0;
+      let playing = 0;      // buffers scheduled and not yet ended
+      let played = 0;       // chunks taken from st.chunks
+      let ended = false;
+      const sources = [];
+
+      const finish = () => {
+        if (ended) return;
+        ended = true;
+        delete this._streams[id];
+        onEnd();
+      };
+
+      const player = {
+        pump: () => {
+          if (ended) return;
+          while (played < st.chunks.length) {
+            const { pcm, rate } = st.chunks[played++];
+            const bytes = Uint8Array.from(atob(pcm), (c) => c.charCodeAt(0));
+            const samples = new Int16Array(bytes.buffer, 0, bytes.length >> 1);
+            if (!samples.length) continue;
+            const buffer = ctx.createBuffer(1, samples.length, rate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < samples.length; i++) data[i] = samples[i] / 32768;
+            const src = ctx.createBufferSource();
+            src.buffer = buffer;
+            src.connect(ctx.destination);
+            // A small lead on the first chunk avoids a click; later ones join seamlessly
+            nextAt = Math.max(nextAt, ctx.currentTime + 0.05);
+            src.start(nextAt);
+            nextAt += buffer.duration;
+            playing++;
+            sources.push(src);
+            src.onended = () => {
+              playing--;
+              player.pump();
+            };
+          }
+          if (!st.done || playing > 0) return;
+          if (played === 0 && st.fallbackB64) {
+            // The stream failed before any audio: play the one-shot clip in its place
+            ended = true;
+            delete this._streams[id];
+            AudioQueue._queue.unshift({ base64Data: st.fallbackB64, fallbackText, priority: 0 });
+            onEnd();
+            return;
+          }
+          if (played === 0 && st.failed && fallbackText) speakText(fallbackText);
+          finish();
+        },
+        stop: () => {
+          for (const src of sources) { try { src.onended = null; src.stop(); } catch (e) {} }
+          ended = true;
+        },
+      };
+      st.player = player;
+      player.pump();
+    },
+
+    /** Stop everything: the playing stream, and any still arriving (their late chunks are dropped). */
+    cancelAll() {
+      for (const id of Object.keys(this._streams)) {
+        const st = this._streams[id];
+        if (st.player) st.player.stop();
+        this._cancelled.add(id);
+      }
+      this._streams = {};
+    },
+  };
+
   const AudioQueue = {
     _queue: [],          // Array of { base64, fallbackText, priority }
     _player: null,       // Shared HTMLAudioElement
     _playing: false,
 
     /** Add audio to the queue and start playback if idle. */
-    enqueue(base64Data, fallbackText = '', priority = 0) {
+    enqueue(base64Data, fallbackText = '', priority = 0, streamId = '') {
       // If a higher-priority item arrives (e.g. runtime error > syntax error),
       // stop current audio and jump to new content.
       if (priority > 1 && this._playing) {
         this.stop();
       }
-      this._queue.push({ base64Data, fallbackText, priority });
+      if (streamId) SpeechStreams.get(streamId); // start collecting its chunks now
+      this._queue.push({ base64Data, fallbackText, priority, streamId });
       if (!this._playing) this._playNext();
     },
 
@@ -398,6 +502,7 @@
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       this._queue = [];
       this._playing = false;
+      SpeechStreams.cancelAll();
     },
 
     /** Internal: play the next item in the queue. */
@@ -407,7 +512,13 @@
         return;
       }
       this._playing = true;
-      const { base64Data, fallbackText } = this._queue.shift();
+      const { base64Data, fallbackText, streamId } = this._queue.shift();
+
+      if (streamId && !(base64Data && base64Data.length > 50)) {
+        // Audio that is still arriving from Speko: play the chunks as they come
+        SpeechStreams.play(streamId, fallbackText, () => this._playNext());
+        return;
+      }
 
       if (base64Data && base64Data.length > 50) {
         try {
@@ -446,8 +557,8 @@
   };
 
   /** Legacy helper — enqueue audio narration from cloud TTS or fall back to Web Speech. */
-  function playAudioNarration(base64Data, fallbackText = '', priority = 0) {
-    AudioQueue.enqueue(base64Data, fallbackText, priority);
+  function playAudioNarration(base64Data, fallbackText = '', priority = 0, streamId = '') {
+    AudioQueue.enqueue(base64Data, fallbackText, priority, streamId);
   }
 
   // --- Listen for messages from the Extension Host ---
@@ -524,7 +635,7 @@
         if (payload.status === 'failure' || payload.status === 'error') flashCatError();
         log('Backend: ' + payload.detail);
         // audio_base64 holds the first sentence; the rest follows as 'agent_continuation'
-        playAudioNarration(payload.audio_base64, payload.spoken_text || payload.detail);
+        playAudioNarration(payload.audio_base64, payload.spoken_text || payload.detail, 0, payload.audio_stream);
       } else if (payload.type === 'confirmation_request') {
         stopProcessingAudio();
         if (payload.prompt) {
@@ -534,7 +645,7 @@
           confirmPrompt.textContent = payload.prompt;
           confirmArea.style.display = 'block';
         }
-        playAudioNarration(payload.audio_base64, payload.spoken_text || payload.prompt);
+        playAudioNarration(payload.audio_base64, payload.spoken_text || payload.prompt, 0, payload.audio_stream);
       } else if (payload.type === 'ack') {
         // Instant acknowledgement of a command, then keep ticking until the answer arrives
         if (confirmArea) confirmArea.style.display = 'none';
@@ -544,7 +655,10 @@
         }
       } else if (payload.type === 'audio_narration' && payload.channel === 'agent_continuation') {
         // The rest of a reply whose text is already in the feed: just play it
-        playAudioNarration(payload.audio_base64, payload.narration);
+        playAudioNarration(payload.audio_base64, payload.narration, 0, payload.audio_stream);
+      } else if (payload.type === 'audio_chunk') {
+        // A piece of a reply streamed from Speko (see SpeechStreams)
+        SpeechStreams.receive(payload);
       } else if (payload.type === 'audio_narration') {
         stopProcessingAudio();
         const channelLabel = payload.channel === 'manual_observer' ? 'ERROR ANALYSIS' : 'OBSERVER NARRATION';

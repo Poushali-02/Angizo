@@ -20,13 +20,15 @@ import re
 import base64
 import logging
 import asyncio
+import itertools
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from agent.graph import agent_graph
 from agent.state import AgentState
 from langgraph.types import Command
 from tools.diff_intelligence import diff_intelligence
-from tools.sarvam_tts import sarvam_tts_client
+from tools.sarvam_tts import sarvam_tts_client, truncate_for_tts
+from tools import speko
 from tools.speech import ack_phrase, split_for_speech, ACK_PHRASES
 
 logger = logging.getLogger("angizo.ws")
@@ -177,13 +179,84 @@ async def send_ack(ws: WebSocket, phrase: str):
         asyncio.create_task(sarvam_tts_client.generate_filler_audio_base64(phrase))
 
 
+_stream_ids = itertools.count(1)
+FIRST_CHUNK_BYTES = 4800    # 0.1 s at 24 kHz: the first piece goes out almost at once
+CHUNK_BYTES = 12000         # then about 0.25 s per message, so the panel is not flooded
+
+
+async def stream_spoken(ws: WebSocket, header: dict, text: str):
+    """
+    Speak `text` through Speko's streaming TTS. `header` goes out first with an `audio_stream`
+    id and no audio; then audio_chunk messages carry the PCM as it arrives, and a final
+    {"done": true} closes it. The whole clip is cached afterwards, so a repeat is instant.
+    If the stream fails before any audio, the done message carries a one-shot clip instead
+    (Speko's REST call, then Sarvam), so the panel still has something to play.
+    """
+    sid = f"s{next(_stream_ids)}"
+    await ws.send_json({**header, "audio_base64": "", "audio_stream": sid})
+    clean = truncate_for_tts(text)
+    pcm = bytearray()
+    pending = bytearray()
+    sent_any = False
+
+    async def flush(final: bool = False):
+        nonlocal pending, sent_any
+        size = len(pending) - (len(pending) % 2)  # whole 16-bit samples only
+        if size == 0 or (not final and size < (CHUNK_BYTES if sent_any else FIRST_CHUNK_BYTES)):
+            return
+        chunk, pending = bytes(pending[:size]), pending[size:]
+        sent_any = True
+        await ws.send_json({"type": "audio_chunk", "stream": sid, "sample_rate": speko.STREAM_SAMPLE_RATE,
+                            "pcm_base64": base64.b64encode(chunk).decode("ascii")})
+
+    try:
+        async for chunk in speko.speko_client.stream_speech(clean):
+            pcm += chunk
+            pending += chunk
+            await flush()
+        await flush(final=True)
+    except speko.SpekoStreamError as e:
+        fallback = ""
+        if not (e.audio_sent or sent_any):
+            fallback = await sarvam_tts_client.generate_filler_audio_base64(clean)
+            _log_speech(fallback, clean)
+        else:
+            await flush(final=True)  # play what did arrive
+        await ws.send_json({"type": "audio_chunk", "stream": sid, "done": True, "failed": True,
+                            "audio_base64": fallback})
+        return
+    wav_b64 = base64.b64encode(speko.pcm_to_wav(bytes(pcm), speko.STREAM_SAMPLE_RATE)).decode("ascii")
+    sarvam_tts_client.store(clean, wav_b64)
+    await ws.send_json({"type": "audio_chunk", "stream": sid, "done": True})
+    _log_speech(wav_b64, clean)
+
+
 async def send_spoken(ws: WebSocket, message: dict, text: str):
     """
     Send `message` with audio for the first sentence of `text`, then the rest of the text as a
     separate audio_narration. Both are synthesised at once, but the first (short) one is sent
     as soon as it is ready, so speech starts several seconds earlier for long replies.
+
+    With Speko streaming on, the reply is streamed instead (stream_spoken), unless its audio
+    is already in the cache.
     """
     first, rest = split_for_speech(text)
+    if first and speko.stream_enabled():
+        whole = sarvam_tts_client.cached(text)
+        if whole:
+            await ws.send_json({**message, "audio_base64": whole, "spoken_text": text})
+            _log_speech(whole, text)
+            return
+        first_audio = sarvam_tts_client.cached(first)
+        if first_audio:
+            await ws.send_json({**message, "audio_base64": first_audio, "spoken_text": first})
+            _log_speech(first_audio, first)
+            if rest:
+                await stream_spoken(ws, {"type": "audio_narration", "channel": "agent_continuation",
+                                         "narration": rest}, rest)
+            return
+        await stream_spoken(ws, {**message, "spoken_text": text}, text)
+        return
     rest_task = asyncio.create_task(sarvam_tts_client.generate_filler_audio_base64(rest)) if rest else None
     first_audio = await sarvam_tts_client.generate_filler_audio_base64(first) if first else ""
     await ws.send_json({**message, "audio_base64": first_audio, "spoken_text": first})

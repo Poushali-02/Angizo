@@ -85,7 +85,10 @@ def prefetch_speech(sentence: str) -> None:
     The audio lands in the TTS cache, so when the reply is spoken its first sentence is
     already there. Only worth calling with text that will be the reply's first sentence.
     """
+    from tools import speko
     from tools.sarvam_tts import sarvam_tts_client
+    if speko.stream_enabled():
+        return  # the reply is streamed instead; a one-shot prefetch would pay for the sentence twice
     try:
         asyncio.get_running_loop().create_task(sarvam_tts_client.generate_filler_audio_base64(sentence))
     except RuntimeError:

@@ -66,3 +66,5 @@ SPEKO_API_KEY: str = os.getenv("SPEKO_API_KEY", "")
 SPEKO_BASE_URL: str = os.getenv("SPEKO_BASE_URL", "https://router.speko.dev")
 SPEKO_TTS_VOICE: str = os.getenv("SPEKO_TTS_VOICE", "")  # empty: Speko picks a voice for the routed provider
 SPEECH_PROVIDER: str = (_env("SPEECH_PROVIDER", "speko") or "speko").lower()
+# Agent replies stream from Speko chunk by chunk (starts playing sooner). "false" uses the one-shot call.
+SPEKO_TTS_STREAM: bool = os.getenv("SPEKO_TTS_STREAM", "true").lower() == "true"

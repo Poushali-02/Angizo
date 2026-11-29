@@ -2,6 +2,19 @@
 
 All notable changes to Angizo, newest first. Everything below is on the `v1` branch and not yet in `main`.
 
+## 2026-11-29: Replies stream from Speko (branch `speko`)
+
+### Added
+- **Agent replies start playing before they are fully made.** Each reply is sent to Speko's streaming TTS (`wss://router.speko.dev/v1/tts/stream`, `SpekoClient.stream_speech` in `backend/tools/speko.py`): `session.configure` (same routing, 24 kHz mono PCM), wait for `session.ready`, then `input.append`, `input.commit`. Audio comes back in binary chunks until `utterance.done`.
+- `api/ws.py` (`stream_spoken`) forwards the chunks to the panel as `audio_chunk` messages (about 0.1 s for the first, then about 0.25 s each), after a header with an `audio_stream` id. When the reply is done the whole clip is cached, so the same reply again is instant.
+- **The panel plays the chunks back to back** (`SpeechStreams` in `webview/main.js`): each chunk becomes a Web Audio buffer scheduled right after the last. `Ctrl+Alt+Space` or a new command still cuts it off, and chunks that arrive after that are dropped.
+- **Fallbacks:** if the stream fails before any audio, the panel gets a one-shot clip instead (Speko's REST call, then Sarvam). If it fails midway, what already arrived is played. `SPEKO_TTS_STREAM=false` turns streaming off.
+- The first-sentence prefetch is skipped while streaming, so a sentence is never paid for twice.
+- 9 offline tests: the stream protocol against a fake Speko socket, errors before and after audio, a wrong audio format, chunks and caching on the way to the panel, both fallbacks, streaming off, and the skipped prefetch.
+
+### Checked live once (2026-11-29)
+- A two-sentence reply (8.2 s of audio) through the stream: ElevenLabs `eleven_v4_turbo`, **first audio after 2.9 s**, the whole clip after 5.2 s. With the one-shot call nothing plays until the whole clip is ready.
+
 ## 2026-11-28: Speech through Speko (branch `speko`)
 
 ### Added

@@ -80,6 +80,12 @@ class SarvamFillerTTS:
         model, speaker = default_voice()
         return self._audio_cache.get(self._cache_key(truncate_for_tts(text), model, speaker), "")
 
+    def store(self, text: str, audio_b64: str) -> None:
+        """Cache audio made elsewhere (Speko's stream) under the default voice, for `text`."""
+        if audio_b64 and getattr(config, "SARVAM_CACHE_ENABLED", True):
+            model, speaker = default_voice()
+            self._remember(self._cache_key(truncate_for_tts(text), model, speaker), audio_b64)
+
     async def generate_filler_audio_base64(self, text: str) -> str:
         """Returns base64 audio for `text`, or "" if every Sarvam attempt and ElevenLabs fail."""
         if not text or not text.strip():
