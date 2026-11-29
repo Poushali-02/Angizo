@@ -9,6 +9,7 @@
  * Emits structured CopilotObserverEvent objects to a registered callback.
  */
 
+import * as fs from "fs";
 import * as vscode from "vscode";
 import { AngizoWsClient } from "../ws-client";
 import { OutsideEdits, OutsideEditBatch } from "./outside-edits";
@@ -190,6 +191,9 @@ export class CopilotWatcher {
     // Decide who made it only after AI code has had a moment to land in it
     setTimeout(() => {
       if (this.muted) return;
+      // Gone already: a temporary file from a safe save (write "x.tmp.123", rename it over
+      // "x"), as Claude Code and many tools do. The real file's change is reported instead.
+      if (!fs.existsSync(uri.fsPath)) return;
       const byAi = this.isGenerating || Date.now() - this.lastAiChunkAt < FILE_CREATED_SETTLE_MS * 2;
       this.createdFiles.push(fileName);
       this.emit({ type: "file_created", file: fileName, byAi });

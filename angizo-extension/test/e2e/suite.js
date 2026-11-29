@@ -267,6 +267,21 @@ exports.run = async function run() {
       (m) => m.modified_files.includes("generated.ts")), 15000);
   });
 
+  await check("a safe save (temp file renamed over the real one) reports the change, not the temp file", async () => {
+    const target = path.join(root.fsPath, "app_atomic.ts");
+    fs.writeFileSync(target, "export const a = 1;\n");
+    await waitFor("app_atomic.ts created", (m) => m.event_type === "file_created" && m.file === "app_atomic.ts");
+    const before = messages().length;
+    const tmp = target + ".tmp.20436.1d21946322ce";
+    fs.writeFileSync(tmp, fs.readFileSync(target, "utf8") + FN("refund"));
+    fs.renameSync(tmp, target);
+    await waitFor("outside_edit for app_atomic.ts", (m) => m.event_type === "outside_edit"
+      && m.modified_files.includes("app_atomic.ts"), 15000);
+    await sleep(2500);
+    const tmpNews = messages().slice(before).filter((m) => (m.file || "").includes(".tmp."));
+    assert.strictEqual(tmpNews.length, 0, "announced the temp file: " + JSON.stringify(tmpNews));
+  });
+
   await check("saving a file in VS Code is not reported as an outside change", async () => {
     const doc = await vscode.workspace.openTextDocument(file("lib.ts"));
     const editor = await vscode.window.showTextDocument(doc);
