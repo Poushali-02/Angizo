@@ -15,6 +15,7 @@ unavailable and push-to-talk keeps working.
 
 import logging
 import os
+import re
 from typing import Optional
 
 import numpy as np
@@ -31,7 +32,8 @@ def model_name() -> str:
 
 def wake_phrase() -> str:
     """How the phrase is said out loud: "hey_jarvis" -> "Hey Jarvis"."""
-    name = os.path.splitext(os.path.basename(model_name()))[0]
+    # Either separator: a Windows path in .env must work on any OS
+    name = os.path.splitext(re.split(r"[\\/]", model_name())[-1])[0]
     name = name.split("_v")[0] if "_v" in name else name  # "hey_jarvis_v0.1" -> "hey_jarvis"
     return " ".join(w.capitalize() for w in name.replace("-", "_").split("_") if w)
 
