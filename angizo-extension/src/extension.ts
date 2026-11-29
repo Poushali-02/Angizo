@@ -22,6 +22,7 @@ import { TerminalWatcher, TerminalRuntimeErrorEvent } from "./observer/terminal-
 import { ObserverEarcon } from "./observer/observer-earcon";
 import { ObserverStatusBar } from "./observer/observer-status-bar";
 import { ObserverHud } from "./observer/observer-hud";
+import { CatOverlay, CatState, findPython } from "./cat-overlay";
 
 let view: AngizoView | undefined;
 let wsClient: AngizoWsClient | undefined;
@@ -73,6 +74,40 @@ export function activate(context: vscode.ExtensionContext): AngizoApi {
   );
   bridge = new WebviewBridge(angizoView, wsClient);
   observerEarcon = new ObserverEarcon(angizoView);
+
+  // --- The floating cat: a draggable window over VS Code (src/cat-overlay.ts) ---
+  const CAT_HIDDEN_KEY = "angizo.catHidden";
+  const catOverlay = new CatOverlay(context.extensionPath, findPython);
+  context.subscriptions.push(catOverlay);
+  const catWanted = () =>
+    vscode.workspace.getConfiguration("angizo").get<boolean>("floatingCat", true) &&
+    !context.globalState.get<boolean>(CAT_HIDDEN_KEY, false);
+  const syncCat = () => {
+    const on = catWanted() ? catOverlay.start() : (catOverlay.stop(), false);
+    // While the cat floats, the panel does not show a second one
+    angizoView.postMessage({ type: "floating_cat", on });
+  };
+  syncCat();
+  catOverlay.onClick(() => void vscode.commands.executeCommand("angizo.toggleMic"));
+  context.subscriptions.push(
+    angizoView.onDidReceiveMessage((msg: { type?: string; state?: CatState }) => {
+      if (msg && msg.type === "cat_state" && msg.state) catOverlay.setState(msg.state);
+    }),
+    // The cat belongs to this VS Code window: it hides while another app is in front
+    vscode.window.onDidChangeWindowState((e) => catOverlay.setVisible(e.focused)),
+    vscode.window.onDidChangeActiveColorTheme(() => catOverlay.followTheme()),
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration("angizo.floatingCat")) syncCat();
+    }),
+    vscode.commands.registerCommand("angizo.toggleFloatingCat", async () => {
+      await context.globalState.update(CAT_HIDDEN_KEY, catOverlay.running);
+      syncCat();
+    }),
+    vscode.commands.registerCommand("angizo.resetCatPosition", () => {
+      if (!catOverlay.running) syncCat();
+      catOverlay.toCorner();
+    })
+  );
   // Audio plays in the webview, so create it now (focus goes straight back to the editor).
   setTimeout(() => void angizoView.ensureResolved(), 500);
 
@@ -156,6 +191,10 @@ export function activate(context: vscode.ExtensionContext): AngizoApi {
   async function toggleHearing(): Promise<void> {
     hearingOn = !hearingOn;
     await context.globalState.update(HEARING_KEY, hearingOn);
+    // A floating "Hands-free on/off" badge for about a second (in the status bar if there is no cat)
+    if (!catOverlay.badge(hearingOn)) {
+      vscode.window.setStatusBarMessage(`$(${hearingOn ? "unmute" : "mute"}) Angizo hands-free ${hearingOn ? "on" : "off"}`, 1500);
+    }
     angizoView.postMessage({ type: "hearing_toggled", on: hearingOn });
     if (!wsClient || !wsClient.isConnected) {
       sayInPanel(hearingOn ? "Hearing will turn on when the backend starts." : "Hearing off.");
@@ -1813,6 +1852,7 @@ function getWebviewContent(
     /* ===== The cat: shows what Angizo is doing. Decorative only (aria-hidden);
        every state is also spoken or played as an earcon. Same pose in every state:
        only the face, ears, paw, tail and the extras change. ===== */
+    body.floating-cat .cat-stage { display: none; } /* the cat floats over the editor instead */
     .cat-stage {
       display: flex;
       flex-direction: column;
@@ -1918,20 +1958,6 @@ function getWebviewContent(
     /* ===== Sidebar width (about 300 px): wrap rows instead of running off the right edge ===== */
     *, *::before, *::after { box-sizing: border-box; }
     .mic-row { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0 4px; }
-    .hear-btn {
-      display: inline-flex; align-items: center; gap: 6px;
-      height: 28px; padding: 0 10px; border-radius: 14px;
-      border: 1px solid var(--vscode-button-secondaryBackground, rgba(128, 128, 128, 0.4));
-      background: transparent; color: var(--vscode-foreground);
-      font: inherit; font-size: 12px; cursor: pointer;
-    }
-    .hear-btn:hover { border-color: var(--vscode-focusBorder, #6366f1); }
-    .hear-btn:focus-visible { outline: 2px solid var(--vscode-focusBorder, #6366f1); outline-offset: 2px; }
-    .hear-btn[aria-checked="true"] {
-      border-color: var(--vscode-testing-iconPassed, #22c55e);
-      background: color-mix(in srgb, var(--vscode-testing-iconPassed, #22c55e) 18%, transparent);
-    }
-    .hear-btn.unavailable { opacity: 0.6; }
     .mic-row .mic-btn { width: 36px; height: 36px; }
     .app { width: 100%; max-width: 100vw; overflow-x: hidden; }
     .app > *, .main > *, section, .voice-card, .voice-row, .voice-info, .brand, .brand-info { min-width: 0; max-width: 100%; }
@@ -2095,11 +2121,6 @@ function getWebviewContent(
       <button id="micBtn" class="mic-btn" type="button" aria-pressed="false"
         title="Start or stop listening (Ctrl+Alt+Space)" aria-label="Microphone: start or stop listening, Control Alt Space">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
-      </button>
-      <button id="hearBtn" class="hear-btn" type="button" role="switch" aria-checked="false"
-        title="Hands-free hearing on or off (Ctrl+Alt+H)">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8.5a6 6 0 0 1 12 0c0 3.5-3 4.5-3 7.5a3 3 0 0 1-5.5 1.6"/><path d="M9.5 8.5a2.5 2.5 0 0 1 5 0"/></svg>
-        <span id="hearLabel">Hands-free: off</span>
       </button>
     </div>
 

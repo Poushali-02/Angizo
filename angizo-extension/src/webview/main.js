@@ -336,6 +336,7 @@
     const state = catState();
     if (catEl.getAttribute('data-state') !== state) {
       catEl.setAttribute('data-state', state);
+      vscode.postMessage({ type: 'cat_state', state }); // the floating cat follows
       if (catCaptionEl) catCaptionEl.textContent = CAT_CAPTIONS[state];
     }
   }
@@ -604,6 +605,8 @@
       playEarcon('error');
       flashCatError('The backend is not running. Start it, then press Ctrl+Alt+Space again.', 6000);
       speakText("Angizo's backend is not running.");
+    } else if (msg.type === 'floating_cat') {
+      document.body.classList.toggle('floating-cat', !!msg.on);
     } else if (msg.type === 'hearing_toggled') {
       setHearing(msg.on ? 'waiting' : 'off');
     } else if (msg.type === 'speak_text') {

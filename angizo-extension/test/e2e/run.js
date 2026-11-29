@@ -99,6 +99,11 @@ async function main() {
   const port = server.address().port;
   console.log(`[e2e] fake backend on ws://127.0.0.1:${port}, workspace ${workspace}`);
 
+  // No floating cat window during the tests (it would appear on the screen of whoever runs them)
+  const userSettings = path.join(root, "user-data", "User");
+  fs.mkdirSync(userSettings, { recursive: true });
+  fs.writeFileSync(path.join(userSettings, "settings.json"), JSON.stringify({ "angizo.floatingCat": false }));
+
   const args = [
     workspace,
     `--extensionDevelopmentPath=${EXTENSION_DIR}`,

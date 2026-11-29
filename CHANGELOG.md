@@ -2,6 +2,20 @@
 
 All notable changes to Angizo, newest first. Everything below is on the `v1` branch and not yet in `main`.
 
+## 2026-11-29: The floating cat (branch `feat/floating-cat`)
+
+### Added
+- **The cat floats over VS Code and can be dragged anywhere** (`angizo-extension/overlay/cat_overlay.py`, `src/cat-overlay.ts`). VS Code extensions cannot draw over the editor, so the cat is its own small see-through window, always on top of VS Code. It starts in the bottom-right corner; drag it anywhere and it stays there (saved in `~/.angizo/cat.json`, and moved back if that screen is gone). It shows the same six states as before, animated, follows the light or dark theme, and hides while another app is in front. Clicking it works like the mic key. Dragging or clicking it does not take focus from the editor.
+- While the cat floats, the panel does not show a second one. The panel stays, because it plays Angizo's voice.
+- **Ctrl+Alt+H shows a "Hands-free on/off" badge above the cat for about a second**, instead of the panel switch (removed). With no floating cat, the status bar shows it instead.
+- Commands **Angizo: Show/Hide the Floating Cat** and **Angizo: Move the Cat Back to the Corner**; settings `angizo.floatingCat` (on by default) and `angizo.pythonPath` (the Python that runs the window; empty means the backend's `.venv`, else `python`).
+- The frames are made from the panel's own cat by `scripts/render_cat_frames.py` (headless Edge, every animation paused at 8 moments, in dark and light), so the floating cat always matches the SVG. Run it again after changing the cat.
+- 4 tests (`backend/tests/test_cat_overlay.py`, Windows only): every frame exists, every command is accepted and it exits cleanly, a corner move is saved, and a saved spot is used next time. The VS Code end-to-end test turns the floating cat off, so no window appears on screen during tests.
+
+### Limits
+- Windows only for now (it uses Tk's see-through colour and Win32 window styles); elsewhere the cat stays in the panel.
+- Edges are cut out against a colour close to the theme's background, so on an unusual editor background a thin dark or light rim can show.
+
 ## 2026-11-29: Hands-free mode, "Hey Angizo" and a greeting (branch `feat/jarvis-voice-mode`)
 
 ### Added

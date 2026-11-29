@@ -64,6 +64,14 @@
       {
         "command": "angizo.toggleHearing",
         "title": "Angizo: Turn Hands-Free Hearing On/Off"
+      },
+      {
+        "command": "angizo.toggleFloatingCat",
+        "title": "Angizo: Show/Hide the Floating Cat"
+      },
+      {
+        "command": "angizo.resetCatPosition",
+        "title": "Angizo: Move the Cat Back to the Corner"
       }
     ],
     "keybindings": [
@@ -120,6 +128,16 @@
           "type": "boolean",
           "default": true,
           "description": "Greet you when VS Code opens: the branch, how many files changed, and how to talk to Angizo."
+        },
+        "angizo.floatingCat": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the cat as a small window over VS Code that you can drag anywhere (Windows). Off: the cat stays in the Angizo panel."
+        },
+        "angizo.pythonPath": {
+          "type": "string",
+          "default": "",
+          "description": "Python with Tk, used to run the floating cat. Empty: the backend's .venv, else \"python\"."
         }
       }
     },
