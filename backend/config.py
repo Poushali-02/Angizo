@@ -68,3 +68,5 @@ SPEKO_TTS_VOICE: str = os.getenv("SPEKO_TTS_VOICE", "")  # empty: Speko picks a 
 SPEECH_PROVIDER: str = (_env("SPEECH_PROVIDER", "speko") or "speko").lower()
 # Agent replies stream from Speko chunk by chunk (starts playing sooner). "false" uses the one-shot call.
 SPEKO_TTS_STREAM: bool = os.getenv("SPEKO_TTS_STREAM", "true").lower() == "true"
+# The mic streams to Speko while you talk, so the transcript is ready when you stop. "false" uploads it after.
+SPEKO_STT_STREAM: bool = os.getenv("SPEKO_STT_STREAM", "true").lower() == "true"

@@ -2,6 +2,20 @@
 
 All notable changes to Angizo, newest first. Everything below is on the `v1` branch and not yet in `main`.
 
+## 2026-11-29: Live transcription through Speko
+
+### Added
+- **The mic is transcribed while you talk** (`LiveTranscriber` in `backend/tools/speko.py`, Speko's `wss://router.speko.dev/v1/stt/stream`). The socket opens the moment the recording starts, so connecting happens while you speak. Audio is held back until the silence detector hears speech, then sent with everything recorded before it, so silence is never streamed or billed. When the recording stops, Angizo sends `input.commit` and waits for the `transcript.final` that answers it. Finals Speko sends on its own during pauses are joined in front of it.
+- **Fallback:** if the stream cannot connect, errors, or gives no final within 6 s, the recording is uploaded as before (Speko's batch call, then Sarvam). `SPEKO_STT_STREAM=false` turns live transcription off.
+- **One HTTPS connection is reused** for Speko's batch transcription and one-shot speech calls, instead of a new connection (and TLS handshake) for every call.
+- 9 offline tests: audio held until speech, then sent with its backlog; finals joined; servers without commit ids; nothing streamed when nobody spoke; no connection and no final both fall back; the real recording path with a fake mic, both live and with the upload fallback; the reused client.
+
+### Measured live (2026-11-29, the same 1.8 s clip of "What is my git status?")
+| | Time from the end of speech to the transcript |
+|---|---|
+| Upload after the recording (before) | 6.0 s (Soniox `stt-rt-v5`) |
+| Streamed while talking (now) | **1.5 s** (Meta `muse-voice-transcribe-1.0`) |
+
 ## 2026-11-29: Replies stream from Speko (branch `speko`)
 
 ### Added

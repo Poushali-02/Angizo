@@ -394,6 +394,10 @@ async def record_backend_audio(ws: WebSocket, session_id: str):
         sample_rate = 16000
         channels = 1
         detector = SilenceDetector(sample_rate=sample_rate)
+        # Speko transcribes while you talk; the upload after the recording is the fallback
+        live = speko.LiveTranscriber(sample_rate=sample_rate) if speko.stt_stream_enabled() else None
+        if live:
+            live.start()
 
         def audio_callback(indata, frames, time, status):
             if status:
@@ -403,6 +407,8 @@ async def record_backend_audio(ws: WebSocket, session_id: str):
                 pcm_data = (indata * 32767).astype(np.int16).tobytes()
                 audio_buffer.extend(pcm_data)
                 reason = detector.feed(indata[:, 0] if getattr(indata, "ndim", 1) > 1 else indata)
+                if live:
+                    live.offer(pcm_data, detector.heard_speech)
                 if reason:
                     # Auto-stop: the user stopped talking (or never started).
                     task["stop_reason"] = reason
@@ -431,6 +437,8 @@ async def record_backend_audio(ws: WebSocket, session_id: str):
                     f"speech threshold {detector.threshold:.4f}")
         if reason == "no_speech":
             # Nothing was said: skip transcription so no Sarvam credits are spent on silence.
+            if live:
+                await live.abort()  # its audio was held back, so nothing was streamed
             await ws.send_json({"type": "mic_status", "state": "idle", "reason": "no_speech"})
             await ws.send_json({"type": "action_result", "status": "failure",
                                 "detail": "I didn't hear anything.", "spoken_text": "I didn't hear anything."})
@@ -439,7 +447,9 @@ async def record_backend_audio(ws: WebSocket, session_id: str):
 
         if len(audio_buffer) > 0:
             from tools.sarvam_stt import sarvam_stt_client
-            transcript = await sarvam_stt_client.transcribe_pcm_bytes(bytes(audio_buffer))
+            transcript = await live.finish() if live else None
+            if transcript is None:  # no live stream, or it failed: upload the recording instead
+                transcript = await sarvam_stt_client.transcribe_pcm_bytes(bytes(audio_buffer))
             if transcript:
                 logger.info(f"[Backend Mic] Transcribed audio: '{transcript}'")
                 await ws.send_json({"type": "mic_status", "state": "idle", "transcript": transcript})

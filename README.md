@@ -211,7 +211,7 @@ ELEVENLABS_VOICE_ID=EXAVITQu4vr4xnSDxMaL
 GROQ_MODEL=openai/gpt-oss-120b
 ```
 
-**Speko (optional).** With `SPEKO_API_KEY` set, every transcription and every spoken line goes through the [Speko Router](https://router.speko.dev) first (`backend/tools/speko.py`). Speko picks the speech provider and model from its benchmarks (auto routing, `balanced` objective, English) and fails over between providers itself. If Speko fails, Angizo falls back to Sarvam, then ElevenLabs. The backend log shows the provider, model, `Speko-Request-ID` and `Speko-Attempt-ID` of every call. `ANGIZO_SPEECH_PROVIDER=sarvam` turns Speko off without removing the key; `SPEKO_TTS_VOICE` pins a voice. Agent replies use Speko's streaming TTS, so they start playing while the rest is still being made; `SPEKO_TTS_STREAM=false` uses the one-shot call instead.
+**Speko (optional).** With `SPEKO_API_KEY` set, every transcription and every spoken line goes through the [Speko Router](https://router.speko.dev) first (`backend/tools/speko.py`). Speko picks the speech provider and model from its benchmarks (auto routing, `balanced` objective, English) and fails over between providers itself. If Speko fails, Angizo falls back to Sarvam, then ElevenLabs. The backend log shows the provider, model, `Speko-Request-ID` and `Speko-Attempt-ID` of every call. `ANGIZO_SPEECH_PROVIDER=sarvam` turns Speko off without removing the key; `SPEKO_TTS_VOICE` pins a voice. Agent replies use Speko's streaming TTS, so they start playing while the rest is still being made; `SPEKO_TTS_STREAM=false` uses the one-shot call instead. The mic is transcribed live while you talk (`SPEKO_STT_STREAM=false` uploads the recording after you stop instead).
 
 ---
 

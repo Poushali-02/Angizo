@@ -30,6 +30,7 @@ def speko_on(monkeypatch, sarvam_keys):
     monkeypatch.setattr(config, "SPEECH_PROVIDER", "speko")
     monkeypatch.setattr(config, "SPEKO_TTS_VOICE", "")
     monkeypatch.setattr(config, "SPEKO_TTS_STREAM", True)
+    monkeypatch.setattr(config, "SPEKO_STT_STREAM", True)
 
 
 @pytest.fixture
@@ -329,3 +330,196 @@ def test_prefetch_is_skipped_while_streaming(monkeypatch, speko_on):
 
     asyncio.run(run())
     assert called == []
+
+
+# ── Streaming STT (/v1/stt/stream) and the reused HTTPS client ──────────────
+
+STT_READY = {"type": "session.ready", "request_id": "req_l", "commit_ids": True,
+             "route": {"provider": "deepgram", "model": "nova-3", "region": "r", "attempt_id": "att_l"}}
+
+
+class FakeSttSocket:
+    """A live-transcription socket: answers input.commit with a final, session.close with closed."""
+
+    def __init__(self, ready=None, early_finals=(), answer="what is my git status", commit_ids=True,
+                 fail_connect=False, never_answer=False):
+        self.ready = dict(ready or STT_READY, commit_ids=commit_ids)
+        self.early_finals = list(early_finals)
+        self.answer = answer
+        self.fail_connect = fail_connect
+        self.never_answer = never_answer
+        self.text_sent = []
+        self.audio = bytearray()
+        self.inbox = None
+
+    def __call__(self, url, additional_headers=None, **kwargs):
+        if self.fail_connect:
+            raise OSError("connection refused")
+        self.url = url
+        self.headers = additional_headers
+        return self
+
+    async def __aenter__(self):
+        self.inbox = asyncio.Queue()
+        self.inbox.put_nowait(json.dumps(self.ready))
+        return self
+
+    async def __aexit__(self, *exc):
+        return False
+
+    async def send(self, data):
+        if isinstance(data, (bytes, bytearray)):
+            self.audio += data
+            while self.early_finals:  # a final Speko sends on its own during a pause
+                self.inbox.put_nowait(json.dumps({"type": "transcript.final", "text": self.early_finals.pop(0)}))
+            return
+        msg = json.loads(data)
+        self.text_sent.append(msg)
+        if msg["type"] == "input.commit" and not self.never_answer:
+            final = {"type": "transcript.final", "text": self.answer}
+            if self.ready["commit_ids"]:
+                final["commit_id"] = msg["commit_id"]
+            self.inbox.put_nowait(json.dumps(final))
+        elif msg["type"] == "session.close":
+            self.inbox.put_nowait(json.dumps({"type": "session.closed", "usage": {"duration_ms": 1000}}))
+
+    async def recv(self):
+        return await self.inbox.get()
+
+
+def _live_run(sock, chunks, monkeypatch, finish=True):
+    """Feed (pcm, speech_heard) chunks to a LiveTranscriber, then finish or abort it."""
+    monkeypatch.setattr(speko, "ws_connect", sock)
+
+    async def run():
+        live = speko.LiveTranscriber()
+        live.start()
+        for pcm, heard in chunks:
+            live.offer(pcm, heard)
+            await asyncio.sleep(0)
+        await asyncio.sleep(0.01)
+        if finish:
+            return await live.finish()
+        await live.abort()
+        return None
+
+    return asyncio.run(run())
+
+
+def test_live_stt_holds_audio_until_speech_then_sends_it_all(monkeypatch, speko_on):
+    sock = FakeSttSocket()
+    text = _live_run(sock, [(b"\x00\x00" * 100, False), (b"\x01\x00" * 100, True), (b"\x02\x00" * 100, True)],
+                     monkeypatch)
+
+    assert text == "what is my git status"
+    assert sock.url == "wss://router.speko.dev/v1/stt/stream"
+    assert sock.headers["Idempotency-Key"]
+    assert bytes(sock.audio) == b"\x00\x00" * 100 + b"\x01\x00" * 100 + b"\x02\x00" * 100  # backlog included
+    configure = sock.text_sent[0]
+    assert configure == {"type": "session.configure", "routing": {"mode": "auto", "objective": "balanced"},
+                         "language": "en", "audio": {"encoding": "pcm_s16le", "sample_rate_hz": 16000, "channels": 1}}
+    assert {"type": "input.commit", "commit_id": "angizo-end"} in sock.text_sent
+    assert speko.speko_client.last_route["request_id"] == "req_l"
+
+
+def test_live_stt_joins_finals_sent_during_pauses(monkeypatch, speko_on):
+    sock = FakeSttSocket(early_finals=["commit my changes"], answer="and push them")
+    text = _live_run(sock, [(b"\x01\x00" * 100, True)], monkeypatch)
+    assert text == "commit my changes and push them"
+
+
+def test_live_stt_without_commit_ids_takes_the_first_final_after_the_commit(monkeypatch, speko_on):
+    sock = FakeSttSocket(early_finals=["review"], answer="my diff", commit_ids=False)
+    text = _live_run(sock, [(b"\x01\x00" * 100, True)], monkeypatch)
+    assert text == "review my diff"
+
+
+def test_live_stt_streams_nothing_when_nobody_spoke(monkeypatch, speko_on):
+    sock = FakeSttSocket()
+    _live_run(sock, [(b"\x00\x00" * 100, False)] * 5, monkeypatch, finish=False)
+    assert bytes(sock.audio) == b"" and not any(m["type"] == "input.commit" for m in sock.text_sent)
+
+
+def test_live_stt_that_cannot_connect_returns_none_for_the_fallback(monkeypatch, speko_on):
+    assert _live_run(FakeSttSocket(fail_connect=True), [(b"\x01\x00" * 100, True)], monkeypatch) is None
+
+
+def test_live_stt_with_no_final_in_time_returns_none(monkeypatch, speko_on):
+    monkeypatch.setattr(speko.LiveTranscriber, "FINAL_TIMEOUT_S", 0.05)
+    assert _live_run(FakeSttSocket(never_answer=True), [(b"\x01\x00" * 100, True)], monkeypatch) is None
+
+
+def _record_with(monkeypatch, sock):
+    """The real record_backend_audio with a fake mic, a fake Speko socket and a fake agent."""
+    import sys
+    import types
+
+    import numpy as np
+    from api import ws as ws_module
+    from tools import sarvam_stt
+
+    rate = 16000
+    quiet = lambda: np.full(rate // 10, 0.0005, dtype=np.float32)  # noqa: E731
+    speech = lambda: (0.2 * np.sin(np.arange(rate // 10) / 3)).astype(np.float32)  # noqa: E731
+    blocks = [quiet()] * 5 + [speech()] * 10 + [quiet()] * 20
+
+    class InputStream:
+        def __init__(self, samplerate, channels, dtype, callback, device=None):
+            self.callback = callback
+
+        def __enter__(self):
+            for block in blocks:
+                self.callback(block.reshape(-1, 1), len(block), None, None)
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    uploads, heard = [], []
+
+    async def fake_upload(pcm, sample_rate=16000):
+        uploads.append(len(pcm))
+        return "from the upload"
+
+    async def fake_agent(ws, session_id, transcript):
+        heard.append(transcript)
+
+    monkeypatch.setitem(sys.modules, "sounddevice", types.SimpleNamespace(InputStream=InputStream))
+    monkeypatch.setattr(speko, "ws_connect", sock)
+    monkeypatch.setattr(sarvam_stt.sarvam_stt_client, "transcribe_pcm_bytes", fake_upload)
+    monkeypatch.setattr(ws_module, "handle_voice_transcript", fake_agent)
+    panel = FakePanel()
+    asyncio.run(ws_module.record_backend_audio(panel, "s1"))
+    return heard, uploads
+
+
+def test_recording_is_transcribed_live_without_an_upload(monkeypatch, speko_on):
+    sock = FakeSttSocket(answer="what is my git status")
+    heard, uploads = _record_with(monkeypatch, sock)
+    assert heard == ["what is my git status"] and uploads == []
+    assert len(sock.audio) > 0
+
+
+def test_recording_falls_back_to_the_upload_when_the_stream_fails(monkeypatch, speko_on):
+    heard, uploads = _record_with(monkeypatch, FakeSttSocket(fail_connect=True))
+    assert heard == ["from the upload"] and len(uploads) == 1
+
+
+def test_https_client_is_reused_between_calls(monkeypatch, speko_on):
+    made = []
+    real = httpx.AsyncClient
+
+    def counting(*args, **kwargs):
+        made.append(1)
+        kwargs["transport"] = httpx.MockTransport(lambda req: httpx.Response(200, content=b"\0\0" * 10))
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(speko.httpx, "AsyncClient", counting)
+
+    async def two_calls():
+        client = speko.SpekoClient()
+        await client.synthesize("one")
+        await client.synthesize("two")
+
+    asyncio.run(two_calls())
+    assert len(made) == 1
