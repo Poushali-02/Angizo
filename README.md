@@ -110,6 +110,7 @@ Angizo exposes native VS Code commands and accessible keyboard shortcuts:
 | **Confirm Action (Yes)** | `angizo.confirm` | `Alt+Y` (`Cmd+Alt+Y`) | Confirms a pending agent action or sensitive file access.    |
 | **Cancel Action (No)** | `angizo.cancel` | `Alt+N` (`Cmd+Alt+N`) | Cancels a pending agent action or sensitive file access.    |
 | **Toggle Copilot Observer** | `angizo.toggleObserver` | *Palette* | Mutes or unmutes Copilot ambient audio earcons and HUD.    |
+| **Show/Hide the Panel** | `angizo.togglePanel` | `Ctrl+Alt+P` (`Cmd+Alt+P`), a right-click on the floating cat, or the Angizo item in the status bar | The panel stays closed until you ask for it: the backend plays Angizo's voice, and the floating cat and the status bar show what it is doing. |
 | **Show Panel** | `angizo.showPanel` | *Palette* | Shows the Angizo panel (with the cat) in the right sidebar. |
 | **Start Voice Input** | `angizo.startVoiceInput` | *Palette* | Shows the panel without taking focus and starts listening. |
 | **Stop Voice Input** | `angizo.stopVoiceInput` | *Palette* | Stops the microphone. |
@@ -213,6 +214,8 @@ ELEVENLABS_VOICE_ID=EXAVITQu4vr4xnSDxMaL
 GROQ_MODEL=openai/gpt-oss-120b
 ```
 
+**Where Angizo speaks.** The backend plays Angizo's voice and beeps on this computer's default speaker (`backend/tools/voice_out.py`), so the VS Code panel can stay closed. `ANGIZO_VOICE=panel` makes the panel play them instead, as before; that also happens by itself when the backend finds no speaker. Once the backend runs on another machine, use `panel`.
+
 **Speko (optional).** With `SPEKO_API_KEY` set, every transcription and every spoken line goes through the [Speko Router](https://router.speko.dev) first (`backend/tools/speko.py`). Speko picks the speech provider and model from its benchmarks (auto routing, `balanced` objective, English) and fails over between providers itself. If Speko fails, Angizo falls back to Sarvam, then ElevenLabs. The backend log shows the provider, model, `Speko-Request-ID` and `Speko-Attempt-ID` of every call. `ANGIZO_SPEECH_PROVIDER=sarvam` turns Speko off without removing the key; `SPEKO_TTS_VOICE` pins a voice. Agent replies use Speko's streaming TTS, so they start playing while the rest is still being made; `SPEKO_TTS_STREAM=false` uses the one-shot call instead. The mic is transcribed live while you talk (`SPEKO_STT_STREAM=false` uploads the recording after you stop instead).
 
 ---
@@ -253,7 +256,7 @@ npm run compile
 
 1. Open `angizo-extension` in VS Code (`code angizo-extension`).
 2. Press **`F5`** to launch the **Extension Development Host**.
-3. Angizo appears in the right sidebar (press `Ctrl+Alt+B` if the sidebar is closed). Press **`Ctrl+Alt+Space`** and speak.
+3. The floating cat appears in the bottom-right corner (on Windows), and an Angizo item in the status bar. Press **`Ctrl+Alt+Space`** and speak; Angizo answers through your speakers. **`Ctrl+Alt+P`** shows or hides its panel in the right sidebar.
 
 ---
 

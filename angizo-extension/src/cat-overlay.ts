@@ -6,7 +6,8 @@
  * separate Python/Tk window, driven over stdin (see that file for the commands).
  *
  * It mirrors the panel's cat state, follows the colour theme, shows the hands-free badge,
- * hides while VS Code is not the focused window, and a click on it works like the mic key.
+ * hides while VS Code is not the focused window, a click on it works like the mic key, and a
+ * right-click shows or hides the panel.
  * Windows only for now; elsewhere start() returns false and the panel's cat is used.
  */
 
@@ -15,7 +16,9 @@ import * as fs from "fs";
 import * as path from "path";
 import * as vscode from "vscode";
 
-export type CatState = "idle" | "listening" | "thinking" | "speaking" | "waiting" | "error";
+import type { CatState } from "./cat-mood";
+
+export type { CatState };
 
 export class CatOverlay implements vscode.Disposable {
   private proc: cp.ChildProcess | undefined;
@@ -24,6 +27,7 @@ export class CatOverlay implements vscode.Disposable {
   private visible = true;
   private stopping = false;
   private readonly clickHandlers: Array<() => void> = [];
+  private readonly panelHandlers: Array<() => void> = [];
 
   constructor(private readonly extensionPath: string, private readonly findPython: () => string | undefined) {}
 
@@ -33,6 +37,11 @@ export class CatOverlay implements vscode.Disposable {
 
   onClick(handler: () => void): void {
     this.clickHandlers.push(handler);
+  }
+
+  /** A right-click on the cat: show or hide the panel. */
+  onPanelRequest(handler: () => void): void {
+    this.panelHandlers.push(handler);
   }
 
   /** Start the window. Returns false where it cannot run (not Windows, no Python, no frames). */
@@ -117,6 +126,7 @@ export class CatOverlay implements vscode.Disposable {
       const line = this.buffer.slice(0, newline).trim();
       this.buffer = this.buffer.slice(newline + 1);
       if (line === "click") this.clickHandlers.forEach((h) => h());
+      else if (line === "panel") this.panelHandlers.forEach((h) => h());
     }
   }
 }

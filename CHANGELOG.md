@@ -1,6 +1,27 @@
 # Changelog
 
-All notable changes to Angizo, newest first. Everything below is on the `v1` branch and not yet in `main`.
+All notable changes to Angizo, newest first. Each entry names the branch it came from; all are merged into `main` through pull requests.
+
+## 2026-11-29: The backend speaks, and the panel opens only when asked (branch `feat/backend-voice-panel-toggle`)
+
+### Changed
+- **Angizo's voice plays from the backend, not from the panel** (`backend/tools/voice_out.py`, `backend/api/voice_router.py`). The panel is a web page, and VS Code only builds a sidebar's web page when it is shown, so Angizo used to open the panel at startup just to have somewhere to play sound. The backend runs on the same computer and already uses the microphone, so it now uses the speakers too:
+  - Replies, streamed Speko replies, acknowledgements and narrations play on the default speaker, in order. The text still goes to VS Code.
+  - The beeps play there too: mic on and off, and the tick while a command is being worked on. So do the short lines VS Code asks for ("Hearing on.", the observer status): the extension sends them to the backend as `say`, and the observer's beeps as `earcon`.
+  - The mic key, a new command and "Hey Angizo" cut it off at once, as before.
+  - Hands-free knows exactly when Angizo is talking, so its own voice is never taken for someone speaking, with no round trip through the panel.
+  - Every message from the backend says `"voice": "backend"`, so the panel plays nothing itself. Audio the backend can't play (an MP3 from ElevenLabs, the last fallback) is left in the message, and the panel plays it.
+  - `ANGIZO_VOICE=panel` puts everything back in the panel. With no speaker found (or no PortAudio, as in CI), it does that by itself.
+- **The panel stays closed until you ask for it.** **`Ctrl+Alt+P`** (`angizo.togglePanel`), a **right-click on the floating cat**, or the new **Angizo item in the status bar** shows or hides it. It still opens by itself if it has to play something (the backend is not running, or left an MP3).
+- **What Angizo is doing is worked out in the extension** (`src/cat-mood.ts`), not in the panel, so the floating cat moves even when the panel was never opened. The status bar item shows the same state (ready, listening, thinking, speaking, waiting for your yes or no, something went wrong).
+
+### Tests
+- 16 tests (`backend/tests/test_voice.py`, a fake speaker, so nothing is played): clips in order, streams played as they arrive, a failed stream's fallback, cutting off, MP3s left for the panel, the mic beeps, the tick until the answer, and the speaker's callbacks running on the event loop. The other backend tests set `ANGIZO_VOICE=panel`.
+- The end-to-end test now checks that the panel stays closed at startup and that `Ctrl+Alt+P` opens and hides it.
+- Played half a second of silence through the real speaker: it opened and finished in 0.76 s.
+
+### Not checked yet
+- Hearing a real reply from the backend on the speakers (it uses Speko or Sarvam credit), and hands-free follow-ups with the backend's voice.
 
 ## 2026-11-29: The floating cat (branch `feat/floating-cat`)
 

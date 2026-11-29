@@ -28,7 +28,8 @@ from agent.state import AgentState
 from langgraph.types import Command
 from tools.diff_intelligence import diff_intelligence
 from tools.sarvam_tts import sarvam_tts_client, truncate_for_tts
-from tools import speko, wake
+from tools import speko, wake, voice_out
+from api.voice_router import attach_speaker
 from api.handsfree import HandsFree, build_greeting, first_name
 from tools.speech import ack_phrase, split_for_speech, ACK_PHRASES
 
@@ -626,10 +627,57 @@ async def handle_manual_observer_event(ws: WebSocket, session_id: int, msg: dict
         logger.error(f"[ManualObserver] Error handling manual event: {e}")
 
 
+def _make_speaker(**callbacks):
+    """A Speaker for a new session, or None to leave the voice to the panel."""
+    if not (voice_out.wanted() and voice_out.speaker_available()):
+        return None
+    return voice_out.Speaker(**callbacks)
+
+
+def _speech_started(session_id):
+    hf = hands_free_sessions.get(session_id)
+    if hf is not None:
+        hf.speaking = True  # don't take Angizo's own voice for someone talking
+
+
+def _speech_finished(session_id, cut_off: bool = False):
+    hf = hands_free_sessions.get(session_id)
+    if hf is not None:
+        hf.speaking = False
+        if not cut_off:
+            hf.speech_done(busy=bool(session_states.get(session_id, {}).get("busy")))
+
+
+async def say(ws, text: str):
+    """Speak a short line that VS Code asked for ("Hearing on."), with no feed entry."""
+    text = (text or "").strip()
+    if not text:
+        return
+    audio = await sarvam_tts_client.generate_filler_audio_base64(text)
+    await ws.send_json({"type": "audio_narration", "channel": "agent_continuation", "narration": text,
+                        "audio_base64": audio})
+
+
 @router.websocket("/ws/session")
 async def ws_session(ws: WebSocket):
     await ws.accept()
     session_id = id(ws)
+    raw_ws = ws
+
+    def speaking(on: bool, cut_off: bool = False):
+        # The floating cat shows it, even with the panel closed
+        asyncio.create_task(raw_ws.send_json({"type": "speech_status", "speaking": on, "voice": "backend"}))
+        if on:
+            _speech_started(session_id)
+        else:
+            _speech_finished(session_id, cut_off)
+
+    # Angizo's voice plays from here, not from the panel (api/voice_router.py)
+    ws = attach_speaker(raw_ws, asyncio.get_running_loop(), on_start=lambda: speaking(True),
+                        on_done=lambda: speaking(False), on_stop=lambda: speaking(False, cut_off=True),
+                        make_speaker=_make_speaker)
+    if ws.local:
+        logger.info("Angizo's voice plays from the backend")
     session_states[session_id] = _new_session()
     session_audio_buffers[session_id] = bytearray()
     
@@ -683,16 +731,20 @@ async def ws_session(ws: WebSocket):
             elif msg_type == "greet":
                 asyncio.create_task(greet(ws, session_id, bool(msg.get("hearing_on"))))
 
-            elif msg_type == "speech_start":
-                hf = hands_free_sessions.get(session_id)
-                if hf is not None:
-                    hf.speaking = True  # don't take Angizo's own voice for someone talking
+            elif msg_type == "speech_start":  # the panel plays the voice (ANGIZO_VOICE=panel)
+                _speech_started(session_id)
 
             elif msg_type == "speech_done":
-                hf = hands_free_sessions.get(session_id)
-                if hf is not None:
-                    hf.speaking = False
-                    hf.speech_done(busy=bool(session_states.get(session_id, {}).get("busy")))
+                _speech_finished(session_id)
+
+            elif msg_type == "stop_speech":  # the mic key or a new command cuts Angizo off
+                ws.stop_speech()
+
+            elif msg_type == "earcon":
+                ws.earcon(str(msg.get("name", "")))
+
+            elif msg_type == "say":
+                asyncio.create_task(say(ws, str(msg.get("text", ""))))
 
             elif (msg_type == "toggle_backend_mic" or msg_type == "start_backend_mic") \
                     and hands_free_sessions.get(session_id) and hands_free_sessions[session_id].enabled:
@@ -761,6 +813,7 @@ async def ws_session(ws: WebSocket):
 
     except WebSocketDisconnect:
         logger.info(f"WebSocket client disconnected (session: {session_id})")
+        ws.shutdown()
         hf = hands_free_sessions.pop(session_id, None)
         if hf is not None and hf.feed is not None:
             hf.enabled = False

@@ -61,8 +61,12 @@ exports.run = async function run() {
     assert.strictEqual(path.resolve(msg.workspace_path), path.resolve(root.fsPath));
   });
 
-  await check("the panel opens in the right sidebar, never as an editor tab", async () => {
+  await check("the panel stays closed until asked for, then opens in the right sidebar, never as an editor tab", async () => {
     const ext = vscode.extensions.getExtension("angizo-team.angizo");
+    assert.strictEqual(ext.exports.panelVisible, false, "the panel opened by itself");
+    const bindings = ext.packageJSON.contributes.keybindings;
+    assert.ok(bindings.some((b) => b.command === "angizo.togglePanel" && b.key === "ctrl+alt+p"));
+    await vscode.commands.executeCommand("angizo.togglePanel");
     const end = Date.now() + 15000;
     while (!(ext.exports && ext.exports.viewReady)) {
       if (Date.now() > end) throw new Error("the Angizo sidebar view never became ready");
@@ -71,6 +75,10 @@ exports.run = async function run() {
     const tabs = vscode.window.tabGroups.all.flatMap((g) => g.tabs);
     const angizoTabs = tabs.filter((t) => t.input instanceof vscode.TabInputWebview || t.label === "Angizo");
     assert.strictEqual(angizoTabs.length, 0, "found an Angizo editor tab: " + angizoTabs.map((t) => t.label).join(", "));
+    assert.strictEqual(ext.exports.panelVisible, true);
+    await vscode.commands.executeCommand("angizo.togglePanel");
+    await sleep(500);
+    assert.strictEqual(ext.exports.panelVisible, false, "Ctrl+Alt+P did not hide the panel");
   });
 
   await check("the mic shortcut (Ctrl+Alt+Space) starts and stops the backend mic", async () => {

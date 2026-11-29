@@ -22,7 +22,8 @@ import { TerminalWatcher, TerminalRuntimeErrorEvent } from "./observer/terminal-
 import { ObserverEarcon } from "./observer/observer-earcon";
 import { ObserverStatusBar } from "./observer/observer-status-bar";
 import { ObserverHud } from "./observer/observer-hud";
-import { CatOverlay, CatState, findPython } from "./cat-overlay";
+import { CatOverlay, findPython } from "./cat-overlay";
+import { CatMood } from "./cat-mood";
 
 let view: AngizoView | undefined;
 let wsClient: AngizoWsClient | undefined;
@@ -39,6 +40,7 @@ let observerHud: ObserverHud | undefined;
 /** What activate() returns; the end-to-end test reads it. */
 export interface AngizoApi {
   readonly viewReady: boolean;
+  readonly panelVisible: boolean;
 }
 
 export function activate(context: vscode.ExtensionContext): AngizoApi {
@@ -89,9 +91,44 @@ export function activate(context: vscode.ExtensionContext): AngizoApi {
   };
   syncCat();
   catOverlay.onClick(() => void vscode.commands.executeCommand("angizo.toggleMic"));
+  catOverlay.onPanelRequest(() => void vscode.commands.executeCommand("angizo.togglePanel"));
+
+  // --- What Angizo is doing (src/cat-mood.ts): one state for the floating cat, the panel and
+  // the status bar, worked out here so it is right even while the panel is closed ---
+  const mood = new CatMood();
+  const statusItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
+  statusItem.command = "angizo.togglePanel";
+  const STATUS: Record<string, [string, string]> = {
+    idle: ["$(circle-outline)", "ready"],
+    listening: ["$(mic-filled)", "listening"],
+    thinking: ["$(loading~spin)", "thinking"],
+    speaking: ["$(unmute)", "speaking"],
+    waiting: ["$(question)", "waiting for your yes or no"],
+    error: ["$(error)", "something went wrong"],
+  };
+  const showMood = (state: string) => {
+    const [icon, words] = STATUS[state] || STATUS.idle;
+    statusItem.text = `${icon} Angizo`;
+    statusItem.tooltip = `Angizo is ${words}. Click or press Ctrl+Alt+P to show or hide its panel.`;
+    statusItem.accessibilityInformation = { label: `Angizo is ${words}. Show or hide the panel.` };
+  };
+  showMood("idle");
+  statusItem.show();
+  mood.onChange((state) => {
+    catOverlay.setState(state);
+    angizoView.postMessage({ type: "cat_state", state });
+    showMood(state);
+  });
+  wsClient.on("message", (msg) => mood.fromBackend(msg));
+  wsClient.on("disconnected", () => mood.disconnected());
   context.subscriptions.push(
-    angizoView.onDidReceiveMessage((msg: { type?: string; state?: CatState }) => {
-      if (msg && msg.type === "cat_state" && msg.state) catOverlay.setState(msg.state);
+    statusItem,
+    new vscode.Disposable(() => mood.dispose()),
+    angizoView.onDidReceiveMessage((msg: { type?: string }) => {
+      // The panel plays the voice only when the backend can't
+      if (msg && msg.type === "speech_start") mood.panelSpeech(true);
+      else if (msg && msg.type === "speech_done") mood.panelSpeech(false);
+      else if (msg && msg.type === "confirm_response") mood.answered();
     }),
     // The cat belongs to this VS Code window: it hides while another app is in front
     vscode.window.onDidChangeWindowState((e) => catOverlay.setVisible(e.focused)),
@@ -108,8 +145,41 @@ export function activate(context: vscode.ExtensionContext): AngizoApi {
       catOverlay.toCorner();
     })
   );
-  // Audio plays in the webview, so create it now (focus goes straight back to the editor).
-  setTimeout(() => void angizoView.ensureResolved(), 500);
+  // --- Angizo's voice plays from the backend (backend/api/voice_router.py) ---
+  // Its messages say "voice": "backend". Then the beeps and short spoken lines the extension
+  // used to hand the panel go to the backend instead, and the panel can stay closed.
+  // A backend started with ANGIZO_VOICE=panel (or with no speaker) leaves it all to the panel.
+  let backendVoice = false;
+  wsClient.on("message", (msg: { voice?: string }) => {
+    backendVoice = !!msg && msg.voice === "backend";
+  });
+  wsClient.on("disconnected", () => {
+    backendVoice = false;
+  });
+  angizoView.setRouter((message) => {
+    const m = message as { type?: string; earconType?: string; text?: string };
+    if (!backendVoice || !wsClient || !wsClient.isConnected || !m) return false;
+    if (m.type === "play_earcon") {
+      wsClient.notify({ type: "earcon", name: m.earconType });
+      return true;
+    }
+    if (m.type === "speak_text") {
+      wsClient.notify({ type: "say", text: m.text });
+      return true;
+    }
+    if (m.type === "stop_speech") wsClient.notify({ type: "stop_speech" }); // and the panel stops too
+    return false;
+  });
+
+  // --- The panel: closed until asked for (Ctrl+Alt+P, right-click on the cat, the status bar) ---
+  async function togglePanel(): Promise<void> {
+    if (angizoView.visible) {
+      await vscode.commands.executeCommand("workbench.action.closeAuxiliaryBar");
+    } else {
+      await angizoView.reveal(true);
+    }
+  }
+  context.subscriptions.push(vscode.commands.registerCommand("angizo.togglePanel", togglePanel));
 
   /** Push-to-talk: start listening, or stop and send what was said. Also cuts off any speech. */
   let micOn = false;
@@ -118,6 +188,7 @@ export function activate(context: vscode.ExtensionContext): AngizoApi {
   });
   /** The mic needs the backend: say so out loud, show it on the cat, and offer to start it. */
   function reportBackendDown(): void {
+    mood.flashError(6000);
     angizoView.postMessage({ type: "backend_down" });
     void vscode.window
       .showWarningMessage("Angizo: the backend is not running, so the mic cannot record.", "Start Backend")
@@ -160,6 +231,7 @@ export function activate(context: vscode.ExtensionContext): AngizoApi {
     }
     angizoView.postMessage({ type: "stop_speech" });
     angizoView.postMessage({ type: "mic_toggled", listening: !micOn });
+    mood.micToggled(!micOn);
     wsClient.toggleBackendMic();
   }
   context.subscriptions.push(vscode.commands.registerCommand("angizo.toggleMic", toggleMic));
@@ -234,6 +306,7 @@ export function activate(context: vscode.ExtensionContext): AngizoApi {
       if (!command) return;
       angizoView.postMessage({ type: "stop_speech" });
       angizoView.postMessage({ type: "command_sent", text: command });
+      mood.commandSent();
       wsClient?.sendTextCommand(command);
     }
   );
@@ -253,6 +326,7 @@ export function activate(context: vscode.ExtensionContext): AngizoApi {
     () => {
       if (wsClient && wsClient.isConnected) {
         wsClient.sendConfirmResponse(true);
+        mood.answered();
         vscode.window.showInformationMessage("Angizo: Action confirmed");
       } else {
         vscode.window.showWarningMessage("Angizo: WebSocket is not connected");
@@ -266,6 +340,7 @@ export function activate(context: vscode.ExtensionContext): AngizoApi {
     () => {
       if (wsClient && wsClient.isConnected) {
         wsClient.sendConfirmResponse(false);
+        mood.answered();
         vscode.window.showInformationMessage("Angizo: Action cancelled");
       } else {
         vscode.window.showWarningMessage("Angizo: WebSocket is not connected");
@@ -466,6 +541,9 @@ export function activate(context: vscode.ExtensionContext): AngizoApi {
   return {
     get viewReady() {
       return angizoView.isReady;
+    },
+    get panelVisible() {
+      return angizoView.visible;
     },
   };
 }

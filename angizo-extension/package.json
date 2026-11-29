@@ -58,6 +58,10 @@
         "title": "Angizo: Show Panel"
       },
       {
+        "command": "angizo.togglePanel",
+        "title": "Angizo: Show/Hide the Panel"
+      },
+      {
         "command": "angizo.startBackend",
         "title": "Angizo: Start Backend"
       },
@@ -104,6 +108,11 @@
         "command": "angizo.toggleHearing",
         "key": "ctrl+alt+h",
         "mac": "cmd+alt+h"
+      },
+      {
+        "command": "angizo.togglePanel",
+        "key": "ctrl+alt+p",
+        "mac": "cmd+alt+p"
       }
     ],
     "configuration": {

@@ -19,6 +19,7 @@ stdin, one command per line:
 stdout, one event per line:
     ready
     click                the cat was clicked, not dragged (the extension toggles the mic)
+    panel                the cat was right-clicked (the extension shows or hides the panel)
     moved <x> <y>
 It exits when stdin closes, so it never outlives VS Code.
 
@@ -114,6 +115,7 @@ class CatOverlay:
         self.canvas.bind("<ButtonPress-1>", self.on_press)
         self.canvas.bind("<B1-Motion>", self.on_drag)
         self.canvas.bind("<ButtonRelease-1>", self.on_release)
+        self.canvas.bind("<ButtonRelease-3>", lambda _e: emit("panel"))  # right-click: show or hide the panel
 
         self.set_theme(theme)
         self.place(self.saved_position())
