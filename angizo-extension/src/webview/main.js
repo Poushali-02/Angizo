@@ -261,12 +261,14 @@
     } catch (e) { /* silent fail */ }
   }
 
-  // The backend plays Angizo's voice and beeps (its messages say voice: "backend"); then this
-  // panel only shows things, and plays sound only when the backend could not (an MP3 clip).
-  let backendVoice = false;
+  // Who speaks, agreed by the extension with the backend (src/voice-mode.ts):
+  //   'panel'    this panel speaks: clips, beeps, and the system voice when there is no clip;
+  //   'backend'  the backend speaks; this panel only plays a clip the backend left for it;
+  //   'unknown'  not agreed yet: the same as 'backend', so nothing is ever said twice.
+  let voiceMode = 'unknown';
 
   function playEarcon(type) {
-    if (backendVoice) {
+    if (voiceMode !== 'panel') {
       if (type === 'error') flashCatError();
       return;
     }
@@ -409,6 +411,7 @@
   // Browser Web Speech API — ONLY used as last-resort fallback when cloud TTS fails.
   function speakText(text) {
     if (!text || typeof text !== 'string') return;
+    if (voiceMode !== 'panel') return; // the one place the system voice is used: only as the voice
     try {
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
@@ -620,8 +623,8 @@
 
   /** Legacy helper — enqueue audio narration from cloud TTS or fall back to Web Speech. */
   function playAudioNarration(base64Data, fallbackText = '', priority = 0, streamId = '') {
-    // The backend is saying it: nothing to play here, unless it left a clip it can't play
-    if (backendVoice && !(base64Data && base64Data.length > 50)) return;
+    // Not the voice: nothing to say, unless the backend left a clip it can't play itself
+    if (voiceMode !== 'panel' && !(base64Data && base64Data.length > 50)) return;
     AudioQueue.enqueue(base64Data, fallbackText, priority, streamId);
   }
 
@@ -637,7 +640,7 @@
     } else if (msg.type === 'backend_down') {
       // Mic pressed while the backend is stopped: it records the mic, so nothing can happen.
       // With the backend gone, this panel is the only one left to say so.
-      backendVoice = false;
+      voiceMode = 'panel';
       playEarcon('error');
       flashCatError('The backend is not running. Start it, then press Ctrl+Alt+Space again.', 6000);
       speakText("Angizo's backend is not running.");
@@ -657,13 +660,16 @@
     } else if (msg.type === 'mic_toggled') {
       // Shortcut pressed: show it at once, before the backend confirms
       catListening = !!msg.listening;
+    } else if (msg.type === 'voice_mode') {
+      const was = voiceMode;
+      voiceMode = msg.mode || 'unknown';
+      if (was === 'panel' && voiceMode !== 'panel') AudioQueue.stop(); // the backend takes over
     } else if (msg.type === 'cat_state') {
       // What Angizo is doing, worked out by the extension (src/cat-mood.ts)
       hostCatState = msg.state || 'idle';
       updateCat();
     } else if (msg.type === 'backend_message') {
       const payload = msg.payload;
-      backendVoice = payload.voice === 'backend';
       if (payload.type === 'mic_status') {
         if (payload.state === 'recording') {
           isCapturing = true;

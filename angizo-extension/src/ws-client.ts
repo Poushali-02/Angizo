@@ -29,11 +29,18 @@ export class AngizoWsClient extends EventEmitter {
   private shouldReconnect = true;
   private workspacePath: string | null = null;
   private messageQueue: Record<string, unknown>[] = [];
+  private hello: Record<string, unknown> | null = null;
 
   constructor(url: string) {
     super();
     this.url = url;
     this.connect();
+  }
+
+  /** The hello sent first on every connection (see voice-mode.ts); sent now if connected. */
+  setHello(hello: Record<string, unknown>): void {
+    this.hello = hello;
+    if (this.isConnected) this.send(hello);
   }
 
   setWorkspacePath(path: string): void {
@@ -52,6 +59,8 @@ export class AngizoWsClient extends EventEmitter {
     this.ws.on("open", () => {
       console.log("[ws-client] Connected");
 
+      // Hello first: who this window is and where it wants the voice (voice-mode.ts)
+      if (this.hello) this.ws?.send(JSON.stringify(this.hello));
       // Send workspace path upon connection if set
       if (this.workspacePath) {
         this.ws?.send(JSON.stringify({ type: "set_workspace", workspace_path: this.workspacePath }));
@@ -71,6 +80,9 @@ export class AngizoWsClient extends EventEmitter {
     this.ws.on("message", (data: WebSocket.Data) => {
       try {
         const msg: BackendMessage = JSON.parse(data.toString());
+        // A backend from before the hello agreement rejects it: nothing to show the user
+        if (msg.type === "action_result" && msg.status === "failure"
+            && String(msg.detail || "").includes("Unknown message type: hello")) return;
         this.emit("message", msg);
       } catch (err) {
         console.error("[ws-client] Failed to parse message:", err);

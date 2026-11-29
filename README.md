@@ -219,7 +219,10 @@ ELEVENLABS_VOICE_ID=EXAVITQu4vr4xnSDxMaL
 GROQ_MODEL=openai/gpt-oss-120b
 ```
 
-**Where Angizo speaks.** The backend plays Angizo's voice and beeps on this computer's default speaker (`backend/tools/voice_out.py`), so the VS Code panel can stay closed. `ANGIZO_VOICE=panel` makes the panel play them instead, as before; that also happens by itself when the backend finds no speaker. Once the backend runs on another machine, use `panel`.
+**Where Angizo speaks.** Exactly one voice, never two. Each time a VS Code window connects, it says `hello` (its version, and where it wants the voice: the `angizo.voiceOutput` setting, `backend` by default) and the backend answers `hello_ack` with the decision (`backend/api/voice_router.py`, `angizo-extension/src/voice-mode.ts`):
+- **The backend speaks** (on this computer's default speaker, so the panel can stay closed) only when the window asked for it, `ANGIZO_VOICE` isn't `panel`, the window runs on the same computer as the backend, and a speaker opens.
+- **Otherwise the panel speaks**, and the backend plays nothing and leaves the audio in its messages. That includes a backend on a server, and any window from before Angizo 0.3.0 (it never says hello).
+- Until the answer comes, neither speaks; spoken lines asked for meanwhile wait for it. When the backend goes away, the panel speaks (to say so). Several windows take turns on the speaker.
 
 **Speko (optional).** With `SPEKO_API_KEY` set, every transcription and every spoken line goes through the [Speko Router](https://router.speko.dev) first (`backend/tools/speko.py`). Speko picks the speech provider and model from its benchmarks (auto routing, `balanced` objective, English) and fails over between providers itself. If Speko fails, Angizo falls back to Sarvam, then ElevenLabs. The backend log shows the provider, model, `Speko-Request-ID` and `Speko-Attempt-ID` of every call. `ANGIZO_SPEECH_PROVIDER=sarvam` turns Speko off without removing the key; `SPEKO_TTS_VOICE` pins a voice. Agent replies use Speko's streaming TTS, so they start playing while the rest is still being made; `SPEKO_TTS_STREAM=false` uses the one-shot call instead. The mic is transcribed live while you talk (`SPEKO_STT_STREAM=false` uploads the recording after you stop instead).
 

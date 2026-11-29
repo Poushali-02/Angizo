@@ -68,7 +68,9 @@ function startFakeBackend(logFile) {
         }
         fs.appendFileSync(logFile, JSON.stringify({ at: Date.now(), ...msg }) + "\n");
         const reply = (m) => socket.send(JSON.stringify(m));
-        if (msg.type === "set_workspace") {
+        if (msg.type === "hello") {
+          reply({ type: "hello_ack", protocol: 2, voice: msg.voice === "panel" ? "panel" : "backend", reason: "fake backend" });
+        } else if (msg.type === "set_workspace") {
           reply({ type: "workspace_ack", status: "success", detail: `Workspace set to ${msg.workspace_path}` });
         } else if (msg.type === "confirm_response") {
           reply(msg.confirmed

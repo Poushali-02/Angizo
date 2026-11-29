@@ -81,6 +81,46 @@ exports.run = async function run() {
     assert.strictEqual(ext.exports.panelVisible, false, "Ctrl+Alt+P did not hide the panel");
   });
 
+  await check("a window says hello first, and the backend's answer decides who speaks", async () => {
+    const ext = vscode.extensions.getExtension("angizo-team.angizo");
+    const first = messages()[0];
+    assert.strictEqual(first.type, "hello", "the first message was " + first.type);
+    assert.strictEqual(first.protocol, 2);
+    assert.strictEqual(first.client, "angizo-vscode");
+    assert.strictEqual(first.version, ext.packageJSON.version);
+    assert.strictEqual(first.voice, "backend");
+    const end = Date.now() + 5000;
+    while (ext.exports.voiceMode !== "backend" && Date.now() < end) await sleep(100);
+    assert.strictEqual(ext.exports.voiceMode, "backend");
+  });
+
+  await check("while the backend speaks, lines and beeps go to it, not to the panel", async () => {
+    const before = countWhere((m) => m.type === "say");
+    await vscode.commands.executeCommand("angizo.announceStatus"); // asks for a spoken line
+    await waitFor("say", () => countWhere((m) => m.type === "say") > before);
+  });
+
+  await check("changing angizo.voiceOutput asks again, and the panel takes over", async () => {
+    const ext = vscode.extensions.getExtension("angizo-team.angizo");
+    const config = vscode.workspace.getConfiguration("angizo");
+    await config.update("voiceOutput", "panel", vscode.ConfigurationTarget.Global);
+    try {
+      await waitFor("hello asking for the panel", (m) => m.type === "hello" && m.voice === "panel");
+      const end = Date.now() + 5000;
+      while (ext.exports.voiceMode !== "panel" && Date.now() < end) await sleep(100);
+      assert.strictEqual(ext.exports.voiceMode, "panel");
+      const before = countWhere((m) => m.type === "say");
+      await vscode.commands.executeCommand("angizo.announceStatus");
+      await sleep(1000);
+      assert.strictEqual(countWhere((m) => m.type === "say"), before, "the backend was asked to speak too");
+    } finally {
+      await config.update("voiceOutput", undefined, vscode.ConfigurationTarget.Global);
+    }
+    const end = Date.now() + 5000;
+    while (ext.exports.voiceMode !== "backend" && Date.now() < end) await sleep(100);
+    assert.strictEqual(ext.exports.voiceMode, "backend");
+  });
+
   await check("the mic shortcut (Ctrl+Alt+Space) starts and stops the backend mic", async () => {
     const bindings = vscode.extensions.getExtension("angizo-team.angizo").packageJSON.contributes.keybindings;
     assert.ok(bindings.some((b) => b.command === "angizo.toggleMic" && b.key === "ctrl+alt+space"));
