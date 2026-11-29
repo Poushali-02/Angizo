@@ -61,6 +61,11 @@ exports.run = async function run() {
     assert.strictEqual(path.resolve(msg.workspace_path), path.resolve(root.fsPath));
   });
 
+  await check("the forget-memory command is there", async () => {
+    const commands = await vscode.commands.getCommands(true);
+    assert.ok(commands.includes("angizo.forgetMemory"));
+  });
+
   await check("the panel stays closed until asked for, then opens in the right sidebar, never as an editor tab", async () => {
     const ext = vscode.extensions.getExtension("angizo-team.angizo");
     assert.strictEqual(ext.exports.panelVisible, false, "the panel opened by itself");

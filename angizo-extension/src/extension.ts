@@ -277,9 +277,20 @@ export function activate(context: vscode.ExtensionContext): AngizoApi {
   angizoView.postState("hearing", { type: "hearing_toggled", on: hearingOn }); // the panel's switch starts right
   const sayInPanel = (text: string) => angizoView.postMessage({ type: "speak_text", text });
 
+  // Hands-free listens in one window at a time (the backend stops it in the others): the one
+  // you're working in. It follows you when you switch windows.
+  const listenHere = () => {
+    if (hearingOn && vscode.window.state.focused && wsClient?.isConnected) {
+      wsClient.notify({ type: "hands_free", enabled: true });
+    }
+  };
+  context.subscriptions.push(vscode.window.onDidChangeWindowState((e) => {
+    if (e.focused) listenHere();
+  }));
   wsClient.on("connected", () => {
-    // A restarted backend forgets hands-free mode: turn it back on if it was on
-    if (hearingOn) wsClient?.notify({ type: "hands_free", enabled: true });
+    // A restarted backend forgets hands-free mode: turn it back on if it was on (in this window
+    // only if it's the one in front, so a window in the background doesn't take the mic)
+    listenHere();
     const wantsGreeting = vscode.workspace.getConfiguration("angizo").get<boolean>("greeting", true);
     if (!greeted && wantsGreeting) {
       greeted = true; // once per VS Code window, not on every reconnect
@@ -310,7 +321,22 @@ export function activate(context: vscode.ExtensionContext): AngizoApi {
   context.subscriptions.push(vscode.commands.registerCommand("angizo.toggleHearing", toggleHearing));
 
   context.subscriptions.push(
-    vscode.commands.registerCommand("angizo.showPanel", () => angizoView.reveal(false))
+    vscode.commands.registerCommand("angizo.showPanel", () => angizoView.reveal(false)),
+    // Memory (backend/tools/memory.py): what was said and noticed in this project, kept across
+    // restarts so "commit those" or "explain that error" make sense. This deletes it.
+    vscode.commands.registerCommand("angizo.forgetMemory", async () => {
+      const choice = await vscode.window.showWarningMessage(
+        "Forget everything Angizo remembers about this project? This can't be undone.",
+        { modal: true },
+        "Forget"
+      );
+      if (choice !== "Forget") return;
+      if (!wsClient || !wsClient.isConnected) {
+        void vscode.window.showWarningMessage("Angizo: the backend is not running, so nothing was forgotten.");
+        return;
+      }
+      wsClient.notify({ type: "forget_memory" });
+    })
   );
 
   // --- Start Voice Input command ---

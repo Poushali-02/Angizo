@@ -2,6 +2,33 @@
 
 All notable changes to Angizo, newest first. Each entry names the branch it came from; all are merged into `main` through pull requests.
 
+## 2026-11-29: Memory, conversation mode, and stepping aside for other apps (branch `feat/memory-conversation`, extension 0.4.0)
+
+### Added
+- **Memory that lasts across restarts** (`backend/tools/memory.py`). Per project folder, Angizo writes down one short line for every command you give, every answer it speaks, and everything it notices on its own (an error, a change made outside the editor, a commit). SQLite at `~/.angizo/memory.db`.
+  - The planner sees the recent conversation (the last 12 lines, from the past 6 hours), so "explain that error", "commit those" and "push it" mean what was just said. Commands that point back ("that", "it", "those", "again") skip the fast path and go to the planner, which writes the specifics into the tool call. In the live check, "how would I test it" after "what does payment.py do" searched for `payment.py`.
+  - The greeting says where you left off: "Last time, you asked: commit my changes."
+  - Only what was already said or typed is kept, never code or file contents. Lines older than 30 days go, and each project keeps at most 500. The conversation is given to the LLM as a record, marked as never to be followed as instructions.
+  - **Angizo: Forget What Angizo Remembers About This Project** (`angizo.forgetMemory`) deletes it, after a confirmation. `ANGIZO_MEMORY=off` keeps nothing; `ANGIZO_MEMORY_DB` moves the file.
+- **Conversation mode** for hands-free. After "Hey Angizo", Angizo stays in the conversation: every time it finishes answering, it listens again without the phrase, for as long as you keep talking. It ends after 8 s of silence following an answer, or when you say "thanks", "that's all", "never mind" and the like (on their own: "thanks, now push it" is a command). "Hey Angizo" said again mid-conversation just keeps it listening. The panel shows "Hands-free: in a conversation, just talk".
+- **Hands-free steps aside while another app uses the microphone** (`backend/tools/mic_users.py`, Windows). When you talk to Claude, Copilot or anyone on a call, "Hey Angizo" in what you say is not taken, a conversation ends, and the panel shows "Hands-free: paused, claude.exe is using the microphone". It comes back by itself when the app lets go.
+  - How it knows: Windows keeps an audio session for every app with the microphone open (the volume mixer reads the same list). A session counts when it belongs to another process and is actually taking in sound (active, or its level meter above zero). An app that only keeps an idle session, as Steam does, does not count. The state flag alone wasn't reliable on this machine: a capturing session could read "inactive".
+  - First tried: the registry record Windows keeps of which apps used the microphone. On this build (26300) it did not change while an app held the mic, so it isn't used.
+  - Needs `pycaw`, `comtypes` and `psutil` (Windows only in `requirements.txt`). On other systems, or without them, hands-free behaves as before.
+- **One window listens at a time.** Turning hearing on in a window stops it in the others ("Hands-free: listening in another window"), so two windows can never both answer "Hey Angizo". With hearing on, the window you switch to takes over the microphone.
+
+### Tests
+- Backend: 313 passed. New in `test_memory.py` (20), `test_mic_users.py` (6) and `test_handsfree.py`:
+  - memory: order, projects kept apart, survives a restart, retention, cutting, forgetting, off; the planner gets the conversation for a back-reference and the fast path otherwise; a real session records the command and answer and plans the next with them; forget over the socket.
+  - conversation: several turns without the phrase, ending on silence; "thanks" ends it and isn't run; "Hey Angizo" again keeps listening.
+  - other apps: "Hey Angizo" said while another app has the mic is not taken; pausing and coming back; a conversation ends when another app takes the mic; the watcher's logic; and, on Windows, a real process holding the mic is seen.
+  - one window: turning hearing on in a second session stops it in the first.
+- End-to-end (VS Code): 22 passed (new: the forget command is registered).
+- Live: the watcher named `python.exe` while it held the mic and nothing before or after; Steam's idle session was ignored. Memory: two questions in separate sessions, the second resolved "it" to `payment.py`.
+
+### Not checked yet
+- Conversation mode and the pause with your own voice, while talking to Claude or Copilot.
+
 ## 2026-11-29: One voice, agreed per window (branch `fix/one-voice`, extension 0.3.0)
 
 ### Fixed

@@ -327,18 +327,27 @@
   if (hearBtn) {
     hearBtn.addEventListener('click', () => vscode.postMessage({ type: 'toggle_hearing' }));
   }
-  function setHearing(state) {
+  // Hands-free states from the backend: 'off', 'waiting' (for the phrase), 'conversation'
+  // (listening for the next thing without the phrase), 'paused' (another app has the mic),
+  // 'elsewhere' (another VS Code window listens), 'unavailable'.
+  function setHearing(state, detail) {
+    const on = state === 'waiting' || state === 'conversation' || state === 'paused';
+    const text = {
+      waiting: `Hands-free: on, say "${hearingPhrase}"`,
+      conversation: 'Hands-free: in a conversation, just talk',
+      paused: `Hands-free: paused, ${detail || 'another app is using the microphone'}`,
+      elsewhere: 'Hands-free: listening in another window',
+      unavailable: 'Hands-free: unavailable',
+    }[state] || 'Hands-free: off';
     if (hearBtn) {
-      const on = state === 'waiting';
       hearBtn.setAttribute('aria-checked', on ? 'true' : 'false');
       hearBtn.classList.toggle('unavailable', state === 'unavailable');
-      const text = on ? `Hands-free: on, say "${hearingPhrase}"`
-        : state === 'unavailable' ? 'Hands-free: unavailable' : 'Hands-free: off';
       if (hearLabel) hearLabel.textContent = text;
       hearBtn.setAttribute('aria-label', `${text}. Control Alt H switches it.`);
     }
-    CAT_CAPTIONS.idle = state === 'waiting'
-      ? [`Listening for "${hearingPhrase}"`, 'Ctrl+Alt+H turns hearing off']
+    CAT_CAPTIONS.idle = state === 'waiting' ? [`Listening for "${hearingPhrase}"`, 'Ctrl+Alt+H turns hearing off']
+      : state === 'conversation' ? ['Listening for your next words', 'Say "thanks" to end the conversation']
+      : state === 'paused' ? ['Paused', detail ? `${detail}` : 'Another app is using the microphone']
       : ['Ready', 'Ctrl+Alt+Space to talk, Ctrl+Alt+H for hands-free'];
     if (catEl) catEl.removeAttribute('data-state'); // refresh the caption now
     updateCat();
@@ -746,7 +755,7 @@
         AudioQueue.stop();
       } else if (payload.type === 'hearing_status') {
         if (payload.phrase) hearingPhrase = payload.phrase;
-        setHearing(payload.state);
+        setHearing(payload.state, payload.detail);
       } else if (payload.type === 'audio_chunk') {
         // A piece of a reply streamed from Speko (see SpeechStreams)
         SpeechStreams.receive(payload);

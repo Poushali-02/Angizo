@@ -32,6 +32,7 @@ from tools import speko, wake, voice_out
 from api.voice_router import attach_speaker
 from api.handsfree import HandsFree, build_greeting, first_name
 from tools.speech import ack_phrase, split_for_speech, ACK_PHRASES
+from tools.memory import memory, YOU, ANGIZO, NOTICED
 
 logger = logging.getLogger("angizo.ws")
 router = APIRouter()
@@ -288,6 +289,11 @@ def _forget_thread(thread_id):
             pass
 
 
+def _project(session_id) -> str:
+    """The project (workspace folder) a session works in: memory is kept per project."""
+    return session_workspaces.get(session_id) or ""
+
+
 def _bind_workspace(session_id):
     workspace_path = session_workspaces.get(session_id)
     if workspace_path:
@@ -303,10 +309,14 @@ async def start_command(ws: WebSocket, session_id, transcript: str):
     session["thread_id"] = f"{session_id}-{session['commands']}"
     session["awaiting_answer"] = False
     _bind_workspace(session_id)
+    # What was said before (also in earlier sessions of this project), then this command
+    conversation = memory.conversation(_project(session_id))
+    memory.add(_project(session_id), YOU, transcript)
     await send_ack(ws, ack_phrase(transcript))
     logger.info(f"[WS] Invoking agent graph for transcript: '{transcript}'")
     await _drive_graph(ws, session_id, {
         "transcript": transcript,
+        "memory": conversation,
         "context": {},
         "confirmation_required": False,
         "confirmed": False,
@@ -325,6 +335,7 @@ async def answer_confirmation(ws: WebSocket, session_id, yes: bool):
                             "detail": "Nothing is waiting for a yes or no."})
         return
     session["awaiting_answer"] = False
+    memory.add(_project(session_id), YOU, "yes" if yes else "no", kind="answer")
     if yes:
         await send_ack(ws, ACK_PHRASES["confirm"])
     _bind_workspace(session_id)
@@ -352,6 +363,7 @@ async def _drive_graph_inner(ws: WebSocket, session_id, graph_input):
         result = await agent_graph.ainvoke(graph_input, config)
     except Exception as e:
         logger.error(f"[WS] Graph execution failed: {e}")
+        memory.add(_project(session_id), ANGIZO, f"That failed: {e}", kind="failure")
         _forget_thread(session["thread_id"])
         await ws.send_json({"type": "action_result", "status": "failure", "detail": str(e)})
         return
@@ -361,6 +373,7 @@ async def _drive_graph_inner(ws: WebSocket, session_id, graph_input):
         question = interrupts[0].value or {}
         prompt = question.get("prompt") or "Continue?"
         session["awaiting_answer"] = True
+        memory.add(_project(session_id), ANGIZO, prompt, kind="question")
         logger.info("[WS] Agent paused for confirmation.")
         await send_spoken(
             ws, {"type": "confirmation_request", "prompt": prompt, "risk_band": question.get("risk_band")}, prompt
@@ -370,6 +383,7 @@ async def _drive_graph_inner(ws: WebSocket, session_id, graph_input):
     logger.info("[WS] Agent completed run.")
     _forget_thread(session["thread_id"])
     narration = result.get("narration", "")
+    memory.add(_project(session_id), ANGIZO, narration, kind=str(result.get("verification_status") or ""))
     await send_spoken(
         ws,
         {"type": "action_result", "status": result.get("verification_status", "success"), "detail": narration},
@@ -384,6 +398,17 @@ active_mic_tasks = {}
 hands_free_sessions = {}
 
 
+SESSION_GAP_S = 10 * 60  # a request older than this, before VS Code opened, was an earlier session
+
+
+async def forget_memory(ws, session_id):
+    """Delete what Angizo remembers about this project (the angizo.forgetMemory command)."""
+    count = memory.forget(_project(session_id))
+    logger.info(f"[Memory] Forgot {count} lines for {_project(session_id)}")
+    text = "Done. I've forgotten our conversations in this project."
+    await send_spoken(ws, {"type": "action_result", "status": "success", "detail": text}, text)
+
+
 async def greet(ws: WebSocket, session_id, hearing_on: bool):
     """Said once when VS Code opens: hello, where you are, and how to talk to Angizo."""
     workspace = session_workspaces.get(session_id) or ""
@@ -393,8 +418,10 @@ async def greet(ws: WebSocket, session_id, hearing_on: bool):
         status = git_tool.status()
     except Exception:
         status = {"error": "unknown"}
+    # Where you left off: the last thing asked here in an earlier session (memory lasts restarts)
+    last = memory.last_request(workspace, before=time.time() - SESSION_GAP_S)
     text = build_greeting(first_name(workspace or status.get("repo_path", "")), status,
-                          hearing_on, wake.wake_phrase())
+                          hearing_on, wake.wake_phrase(), last=last.text if last else "")
     logger.info(f"[Greeting] {text}")
     await send_spoken(ws, {"type": "audio_narration", "channel": "greeting", "narration": text}, text)
 
@@ -559,6 +586,8 @@ async def handle_observer_event(ws: WebSocket, session_id: int, msg: dict):
             narration = await diff_intelligence.generate_observer_summary(msg)
 
         logger.info(f"[Observer] Narration ({event_type}): {narration}")
+        if event_type != "copilot_start":
+            memory.add(_project(session_id), NOTICED, narration, kind=event_type)
 
         # Convert to audio via Sarvam TTS
         audio_b64 = await sarvam_tts_client.generate_filler_audio_base64(narration)
@@ -605,6 +634,7 @@ async def handle_manual_observer_event(ws: WebSocket, session_id: int, msg: dict
             narration = await diff_intelligence.generate_runtime_error_summary(msg)
 
         logger.info(f"[ManualObserver] Narration ({event_type}): {narration}")
+        memory.add(_project(session_id), NOTICED, narration, kind=event_type)
 
         # Convert to audio via Sarvam TTS
         audio_b64 = await sarvam_tts_client.generate_filler_audio_base64(narration)
@@ -730,12 +760,19 @@ async def ws_session(ws: WebSocket):
             elif msg_type == "hands_free":
                 hf = hands_free_sessions.get(session_id)
                 if msg.get("enabled"):
+                    # One microphone, one listener: the window that turns hearing on takes over
+                    for other_id, other in list(hands_free_sessions.items()):
+                        if other_id != session_id and other.enabled:
+                            await other.stop(state="elsewhere", detail="another VS Code window is listening")
                     if hf is None:
                         hf = hands_free_sessions[session_id] = HandsFree(
                             ws, session_id, record_backend_audio, deliver=handle_voice_transcript)
                     await hf.start()
                 elif hf is not None:
                     await hf.stop()
+
+            elif msg_type == "forget_memory":
+                asyncio.create_task(forget_memory(ws, session_id))
 
             elif msg_type == "greet":
                 asyncio.create_task(greet(ws, session_id, bool(msg.get("hearing_on"))))

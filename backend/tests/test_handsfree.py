@@ -3,6 +3,7 @@
 import asyncio
 
 import numpy as np
+import pytest
 
 from api import handsfree
 from api.handsfree import HandsFree, build_greeting
@@ -52,12 +53,12 @@ def _hands_free(monkeypatch, said="review my diff", loader=None):
     panel = FakePanel()
     recordings = []
 
-    async def record(ws, session_id, feed=None, quiet_no_speech=False, no_speech_s=None):
-        recordings.append({"feed": feed, "quiet": quiet_no_speech, "no_speech_s": no_speech_s})
+    async def record(ws, session_id, feed=None, quiet_no_speech=False, no_speech_s=None, **kwargs):
+        recordings.append({"feed": feed, "quiet": quiet_no_speech, "no_speech_s": no_speech_s, **kwargs})
         return said
 
     detector = FakeDetector()
-    hf = HandsFree(panel, "s1", record, detector_loader=loader or (lambda: (detector, "")))
+    hf = HandsFree(panel, "s1", record, detector_loader=loader or (lambda: (detector, "")), mic_watch=None)
     return hf, panel, recordings, detector
 
 
@@ -87,7 +88,7 @@ def test_the_wake_phrase_starts_a_recording_from_the_open_stream(monkeypatch):
     assert panel.sent[0] == {"type": "hearing_status", "state": "waiting", "phrase": wake.wake_phrase()}
 
 
-def test_after_an_answer_it_listens_once_more_without_the_phrase(monkeypatch):
+def test_after_an_answer_it_listens_again_without_the_phrase(monkeypatch):
     hf, panel, recordings, detector = _hands_free(monkeypatch)
 
     async def run():
@@ -100,7 +101,7 @@ def test_after_an_answer_it_listens_once_more_without_the_phrase(monkeypatch):
     asyncio.run(run())
     assert len(recordings) == 2
     follow_up = recordings[1]
-    assert follow_up["quiet"] is True and follow_up["no_speech_s"] == handsfree.FOLLOW_UP_NO_SPEECH_S
+    assert follow_up["quiet"] is True and follow_up["no_speech_s"] == handsfree.CONVERSATION_LISTEN_S
     assert sum(1 for m in panel.sent if m == {"type": "barge_in"}) == 1  # a follow-up does not cut anything off
 
 
@@ -123,14 +124,14 @@ def test_silence_in_a_follow_up_ends_the_conversation(monkeypatch):
 
     async def run():
         await hf.start()
-        hf.follow_up = True
+        hf.in_conversation = True
         hf.speech_done(busy=False)
         await _settle()
         hf.speech_done(busy=False)  # nothing was said: no further follow-up
         await _settle()
 
     asyncio.run(run())
-    assert len(recordings) == 1 and hf.follow_up is False
+    assert len(recordings) == 1 and hf.in_conversation is False
 
 
 def test_hearing_off_releases_the_mic_and_ignores_the_phrase(monkeypatch):
@@ -254,7 +255,7 @@ def test_greeting_is_spoken_with_the_workspace_status(monkeypatch, tmp_path):
 
 # ── "Hey Angizo" through Speko: the speech gate, silent sentences, match_wake ──
 
-def _speko_hands_free(monkeypatch, heard):
+def _speko_hands_free(monkeypatch, heard, mic_users=None):
     """A Speko-engine HandsFree whose silent recordings return the strings in `heard`, in order."""
     monkeypatch.setattr(handsfree, "MicFeed", FakeFeed)
     panel = FakePanel()
@@ -268,7 +269,8 @@ def _speko_hands_free(monkeypatch, heard):
     async def deliver(ws, session_id, transcript):
         delivered.append(transcript)
 
-    hf = HandsFree(panel, "s1", record, deliver=deliver, detector_loader=lambda: (wake.SPEKO, ""))
+    hf = HandsFree(panel, "s1", record, deliver=deliver, detector_loader=lambda: (wake.SPEKO, ""),
+                   mic_watch=(lambda: mic_users) if mic_users is not None else None)
     return hf, panel, recordings, delivered
 
 
@@ -297,7 +299,7 @@ def test_a_sentence_addressed_to_angizo_runs_the_command_in_it(monkeypatch):
     assert len(first["prebuffer"]) == 5            # the half second before speech, so "Hey" is kept
     assert first["detector"].threshold == hf.gate.threshold
     assert delivered == ["review my diff"]
-    assert {"type": "barge_in"} in panel.sent and hf.follow_up is True
+    assert {"type": "barge_in"} in panel.sent and hf.in_conversation is True
 
 
 def test_talk_that_is_not_for_angizo_is_dropped_without_a_sound(monkeypatch):
@@ -309,7 +311,7 @@ def test_talk_that_is_not_for_angizo_is_dropped_without_a_sound(monkeypatch):
 
     asyncio.run(run())
     assert len(recordings) == 1 and delivered == []
-    assert {"type": "barge_in"} not in panel.sent and hf.follow_up is False
+    assert {"type": "barge_in"} not in panel.sent and hf.in_conversation is False
 
 
 def test_hey_angizo_alone_gets_a_blip_and_listens_for_the_command(monkeypatch):
@@ -322,8 +324,8 @@ def test_hey_angizo_alone_gets_a_blip_and_listens_for_the_command(monkeypatch):
     asyncio.run(run())
     assert len(recordings) == 2
     second = recordings[1]
-    assert not second.get("silent") and second.get("deliver", True) is True  # an ordinary, visible recording
-    assert hf.follow_up is True
+    assert not second.get("silent")                      # an ordinary, visible recording
+    assert delivered == ["what is my git status"] and hf.in_conversation is True
 
 
 def test_angizos_own_voice_does_not_open_the_gate(monkeypatch):
@@ -423,3 +425,141 @@ def test_a_silent_recording_tells_the_panel_nothing(monkeypatch):
     assert panel.sent == [] and ran == []
     # prebuffer (3) + speech (5) + the 1.2 s of quiet that ends it (12), as 16-bit samples
     assert uploads == [(3 + 5 + 12) * 1600 * 2]
+
+
+# ── Conversation mode ────────────────────────────────────────────────────────
+
+def _converse(monkeypatch, heard, mic_users=None):
+    """Start with "Hey Angizo ...", then let Angizo "answer" after every command."""
+    hf, panel, recordings, delivered = _speko_hands_free(monkeypatch, heard, mic_users)
+
+    async def run():
+        await hf.start()
+        await _talk(hf)
+        for _ in range(len(heard) + 2):
+            hf.speech_done(busy=False)  # Angizo finished answering
+            await _settle()
+
+    asyncio.run(run())
+    return hf, panel, recordings, delivered
+
+
+def test_a_conversation_keeps_going_without_the_phrase(monkeypatch):
+    hf, panel, recordings, delivered = _converse(monkeypatch, [
+        "Hey Angizo, what is my git status?", "now commit them", "and push it", ""])
+    assert delivered == ["what is my git status", "now commit them", "and push it"]
+    follow_ups = recordings[1:]
+    assert all(r["quiet_no_speech"] and r["no_speech_s"] == handsfree.CONVERSATION_LISTEN_S and r["deliver"] is False
+               for r in follow_ups)
+    assert hf.in_conversation is False  # the silence at the end closed it
+    assert sum(1 for m in panel.sent if m == {"type": "barge_in"}) == 1  # turns don't cut anything off
+
+
+def test_thanks_ends_the_conversation_and_is_not_a_command(monkeypatch):
+    hf, panel, recordings, delivered = _converse(monkeypatch, [
+        "Hey Angizo, review my diff", "Thanks, Angizo.", "this should never be heard"])
+    assert delivered == ["review my diff"]
+    assert len(recordings) == 2 and hf.in_conversation is False
+
+
+def test_saying_hey_angizo_again_in_a_conversation_just_keeps_listening(monkeypatch):
+    hf, panel, recordings, delivered = _converse(monkeypatch, [
+        "Hey Angizo, what is my git status", "Hey Angizo.", "push it", ""])
+    assert delivered == ["what is my git status", "push it"]
+
+
+@pytest.mark.parametrize("said, closing", [
+    ("Thanks.", True), ("thank you Angizo", True), ("That's all.", True), ("never mind", True),
+    ("okay thanks", True), ("Done.", True),
+    ("thanks, now push it to origin please", False), ("push it", False), ("explain that error", False),
+])
+def test_closing_phrases(said, closing):
+    assert wake.is_closing(said) is closing
+
+
+# ── Another app using the microphone ─────────────────────────────────────────
+
+class FakeMicUsers:
+    def __init__(self, app=None):
+        self.app = app
+
+    def other_app(self, within):
+        return self.app
+
+
+def test_hey_angizo_said_to_another_app_is_not_taken(monkeypatch):
+    """Dictating "Hey Angizo is ready" to Claude while Claude has the mic: Angizo stays out of it."""
+    hf, panel, recordings, delivered = _speko_hands_free(
+        monkeypatch, ["Hey Angizo, push my branch"], mic_users=FakeMicUsers("claude.exe"))
+
+    async def run():
+        await hf.start()
+        hf.paused_for = None  # the watcher hasn't run yet: the check at the end of the sentence decides
+        await _talk(hf)
+
+    asyncio.run(run())
+    assert delivered == [] and {"type": "barge_in"} not in panel.sent
+
+
+def test_it_pauses_while_another_app_uses_the_mic_and_comes_back(monkeypatch):
+    users = FakeMicUsers("Code.exe")
+    hf, panel, recordings, delivered = _speko_hands_free(monkeypatch, ["Hey Angizo, push my branch"], users)
+
+    async def run():
+        await hf.start()
+        await asyncio.sleep(0.05)            # the watcher sees Code.exe
+        assert hf.paused_for == "Code.exe"
+        await _talk(hf)                       # talking now goes to Code.exe, not Angizo
+        assert recordings == []
+        users.app = None
+        await asyncio.sleep(0.6)              # Code.exe let go
+        assert hf.paused_for is None
+        await _talk(hf)
+        await hf.stop()
+
+    asyncio.run(run())
+    statuses = [m for m in panel.sent if m.get("type") == "hearing_status"]
+    paused = statuses.index({"type": "hearing_status", "state": "paused", "detail": "Code.exe is using the microphone"})
+    assert statuses[paused + 1]["state"] == "waiting"   # listening again once Code.exe let go
+    assert delivered == ["push my branch"]
+
+
+def test_a_conversation_ends_when_another_app_takes_the_mic(monkeypatch):
+    users = FakeMicUsers(None)
+    hf, panel, recordings, delivered = _speko_hands_free(monkeypatch, ["Hey Angizo, review my diff", "push it"], users)
+
+    async def run():
+        await hf.start()
+        await _talk(hf)
+        assert hf.in_conversation
+        users.app = "Copilot"
+        await asyncio.sleep(0.6)
+        assert hf.in_conversation is False
+        hf.speech_done(busy=False)  # the answer finishes while Copilot has the mic: no listening
+        await _settle()
+        await hf.stop()
+
+    asyncio.run(run())
+    assert delivered == ["review my diff"] and len(recordings) == 1
+
+
+# ── One window listens at a time ─────────────────────────────────────────────
+
+def test_turning_hearing_on_in_one_window_stops_it_in_the_other(monkeypatch):
+    from fastapi.testclient import TestClient
+    import api.ws as ws_module
+    from main import app
+
+    monkeypatch.setattr(handsfree, "MicFeed", FakeFeed)
+    real = ws_module.HandsFree
+    monkeypatch.setattr(ws_module, "HandsFree", lambda *a, **k: real(
+        *a, **k, detector_loader=lambda: (wake.SPEKO, ""), mic_watch=None))
+    monkeypatch.setattr(HandsFree, "_refresh_standby", lambda self: None)
+    with TestClient(app) as client:
+        with client.websocket_connect("/ws/session") as first, client.websocket_connect("/ws/session") as second:
+            first.send_json({"type": "hands_free", "enabled": True})
+            assert first.receive_json()["state"] == "waiting"
+            second.send_json({"type": "hands_free", "enabled": True})
+            assert first.receive_json() == {"type": "hearing_status", "state": "elsewhere",
+                                            "detail": "another VS Code window is listening"}
+            assert second.receive_json()["state"] == "waiting"

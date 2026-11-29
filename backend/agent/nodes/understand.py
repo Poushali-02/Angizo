@@ -20,7 +20,8 @@ async def understand_intent(state: AgentState) -> AgentState:
     ctx = state.get("context", {})
     try:
         git_status = ctx.get("git_status") or await asyncio.to_thread(git_status_tool)
-        plan_data = await gemini_llm.plan_actions(transcript, status_info=git_status)
+        plan_data = await gemini_llm.plan_actions(transcript, status_info=git_status,
+                                                  memory=state.get("memory", ""))
     except Exception as e:
         logger.error(f"[Understand] Planning failed: {e}")
         plan_data = {

@@ -16,6 +16,10 @@ from pathlib import Path
 os.environ["ANGIZO_SKIP_DOTENV"] = "1"
 # The panel plays the voice in tests: nothing comes out of the speakers (test_voice.py tests the speaker)
 os.environ["ANGIZO_VOICE"] = "panel"
+# Memory goes to a throwaway database, never the user's ~/.angizo/memory.db
+import tempfile  # noqa: E402
+os.environ["ANGIZO_MEMORY_DB"] = os.path.join(tempfile.mkdtemp(prefix="angizo-memory-"), "memory.db")
+os.environ.pop("ANGIZO_MEMORY", None)
 for _key in list(os.environ):
     if _key.startswith(("SARVAM_API_KEY", "GROQ_API_KEY", "GEMINI_API_KEY", "ELEVENLABS_API_KEY", "GITHUB_PAT", "SPEKO_API_KEY")):
         del os.environ[_key]
@@ -34,6 +38,14 @@ from tools.rag_engine import rag_engine  # noqa: E402
 from tools.sarvam_tts import sarvam_tts_client  # noqa: E402
 
 FAKE_AUDIO = "RkFLRV9BVURJTw=="  # base64 of "FAKE_AUDIO"
+
+
+@pytest.fixture(autouse=True)
+def _fresh_memory():
+    """Every test starts with nothing remembered."""
+    from tools.memory import memory
+    memory.forget()
+    yield
 
 
 def pytest_configure(config):

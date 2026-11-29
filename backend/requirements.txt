@@ -9,3 +9,8 @@ python-dotenv>=1.0.0
 # Optional: only needed for the backend microphone (toggle_backend_mic)
 sounddevice>=0.4.6
 numpy>=1.24.0
+
+# Windows only: which other apps use the microphone, so hands-free can step aside (tools/mic_users.py)
+pycaw>=20240316; sys_platform == "win32"
+comtypes>=1.4; sys_platform == "win32"
+psutil>=5.9; sys_platform == "win32"
