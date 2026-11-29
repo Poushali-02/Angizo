@@ -2,7 +2,7 @@
 
 All notable changes to Angizo, newest first. Each entry names the branch it came from; all are merged into `main` through pull requests.
 
-## 2026-11-29: Fixes from the first live end-to-end run (branch `fix/atomic-saves`, extension 0.2.0)
+## 2026-11-29: Fixes from the first live end-to-end run (branch `fix/atomic-saves`, extension 0.2.1)
 
 A live run (the real backend, the sandbox playground open in VS Code, files edited by Claude Code, and the voice git agent asked for the status and to commit) turned up these:
 
@@ -11,7 +11,7 @@ A live run (the real backend, the sandbox playground open in VS Code, files edit
 - **On Linux and macOS a safe save looked like a new file.** There, renaming a temp file over an existing one is reported as a file *created*, not changed (Windows reports a change), so the edit was dropped as a duplicate (CI on Linux caught it). A "new" file that Angizo has already seen, or that git has committed, is now treated as a change.
 - **Answering a question now stops Angizo reading it.** Alt+Y, Alt+N, the panel's buttons or a spoken yes used to leave the rest of the question playing (in the live run, for 27 s).
 - **Two windows no longer talk at once.** Each VS Code window has its own session and speaker; they now take turns, since one computer has one pair of ears.
-- **The extension version is now 0.2.0.** Installing a build with the same version (0.1.0) left VS Code on the old files, so the windows ran the 5 PM build. A window from before 0.2.0 also reads every line with Windows' built-in voice while the backend speaks, which is why two voices were heard: reload those windows.
+- **The extension version is now 0.2.1** (0.2.0 was a local install during the run). Installing a build with the same version (0.1.0) left VS Code on the old files, so the windows ran the 5 PM build. A window from before 0.2.0 also reads every line with Windows' built-in voice while the backend speaks, which is why two voices were heard: reload those windows.
 
 ### Measured live (2026-11-29)
 | Check | Result |
