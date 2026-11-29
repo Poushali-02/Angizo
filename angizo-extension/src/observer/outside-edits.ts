@@ -67,6 +67,21 @@ export class OutsideEdits implements vscode.Disposable {
     if (doc.uri.scheme === "file" && !doc.isDirty) this.seen.set(vscode.workspace.asRelativePath(doc.uri.fsPath), doc.getText());
   }
 
+  /** True if this file's text has been seen (opened, saved, created or changed). */
+  knows(rel: string): boolean {
+    return this.seen.has(rel);
+  }
+
+  /** Drop what was seen of a file, so its next change is counted from its last commit. */
+  forget(rel: string): void {
+    this.seen.delete(rel);
+  }
+
+  /** True if git has a committed version of the file (it is not new). */
+  async wasCommitted(uri: vscode.Uri): Promise<boolean> {
+    return (await committedText(uri.fsPath, true)) !== "";
+  }
+
   /** A file the editor knows was just created: its text is the baseline for later changes. */
   remember(uri: vscode.Uri): void {
     const rel = vscode.workspace.asRelativePath(uri.fsPath);
@@ -154,15 +169,15 @@ function readText(file: string): string | undefined {
   }
 }
 
-/** The file as last committed, or "" if git doesn't know it. */
-function committedText(file: string): Promise<string> {
+/** The file as last committed, or "" if git doesn't know it (with `exists`: "yes" if it does). */
+function committedText(file: string, exists = false): Promise<string> {
   return new Promise((resolve) => {
     const dir = path.dirname(file);
     cp.execFile("git", ["rev-parse", "--show-toplevel"], { cwd: dir, windowsHide: true }, (err, top) => {
       if (err) return resolve("");
       const rel = path.relative(top.trim(), file).split(path.sep).join("/");
       cp.execFile("git", ["show", `HEAD:${rel}`], { cwd: dir, windowsHide: true, maxBuffer: MAX_FILE_BYTES * 2 },
-        (err2, out) => resolve(err2 ? "" : out));
+        (err2, out) => resolve(err2 ? "" : exists ? "yes" : out));
     });
   });
 }

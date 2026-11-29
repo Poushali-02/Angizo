@@ -8,6 +8,7 @@ A live run (the real backend, the sandbox playground open in VS Code, files edit
 
 ### Fixed
 - **Temporary files from safe saves were announced.** Claude Code and many tools save by writing `payment.py.tmp.20436…` and renaming it over `payment.py`; Angizo said "New file payment.py.tmp.20436… created." A new file that is gone again by the time it would be announced is now skipped; the change to the real file is reported as usual.
+- **On Linux and macOS a safe save looked like a new file.** There, renaming a temp file over an existing one is reported as a file *created*, not changed (Windows reports a change), so the edit was dropped as a duplicate (CI on Linux caught it). A "new" file that Angizo has already seen, or that git has committed, is now treated as a change.
 - **Answering a question now stops Angizo reading it.** Alt+Y, Alt+N, the panel's buttons or a spoken yes used to leave the rest of the question playing (in the live run, for 27 s).
 - **Two windows no longer talk at once.** Each VS Code window has its own session and speaker; they now take turns, since one computer has one pair of ears.
 - **The extension version is now 0.2.0.** Installing a build with the same version (0.1.0) left VS Code on the old files, so the windows ran the 5 PM build. A window from before 0.2.0 also reads every line with Windows' built-in voice while the backend speaks, which is why two voices were heard: reload those windows.

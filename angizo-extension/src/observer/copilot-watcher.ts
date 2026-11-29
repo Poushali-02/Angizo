@@ -181,6 +181,12 @@ export class CopilotWatcher {
 
     const fileName = vscode.workspace.asRelativePath(uri.fsPath);
     if (this.shouldIgnorePath(fileName)) return;
+    // A file Angizo already knows, "created" again: on Linux and macOS a safe save (a temp
+    // file renamed over it) is reported this way. It is a change, not a new file.
+    if (this.outside.knows(fileName)) {
+      void this.outside.changed(uri);
+      return;
+    }
     this.outside.remember(uri); // later changes to it are counted from what it held now
 
     const now = Date.now();
@@ -189,11 +195,18 @@ export class CopilotWatcher {
     this.recentlyCreated.set(fileName, now);
 
     // Decide who made it only after AI code has had a moment to land in it
-    setTimeout(() => {
+    setTimeout(async () => {
       if (this.muted) return;
       // Gone already: a temporary file from a safe save (write "x.tmp.123", rename it over
       // "x"), as Claude Code and many tools do. The real file's change is reported instead.
       if (!fs.existsSync(uri.fsPath)) return;
+      // In git already: an existing file replaced by a safe save, so a change, counted
+      // against its last commit
+      if (await this.outside.wasCommitted(uri)) {
+        this.outside.forget(fileName);
+        void this.outside.changed(uri);
+        return;
+      }
       const byAi = this.isGenerating || Date.now() - this.lastAiChunkAt < FILE_CREATED_SETTLE_MS * 2;
       this.createdFiles.push(fileName);
       this.emit({ type: "file_created", file: fileName, byAi });
