@@ -72,6 +72,27 @@ def match_wake(transcript: str):
     return None
 
 
+_CLOSINGS = {"thanks", "thank you", "thank you so much", "thanks a lot", "that's all", "that is all",
+             "that's it", "that is it", "that will be all", "stop listening", "goodbye", "bye", "bye bye",
+             "never mind", "nevermind", "nothing", "no thanks", "no thank you", "we're done", "we are done",
+             "i'm done", "i am done", "done", "all done", "okay thanks", "ok thanks", "cool thanks"}
+
+
+_NAMES = {"angizo", "angiezo", "anghizo", "anguizo"}
+
+
+def is_closing(transcript: str) -> bool:
+    """Does this end the conversation ("thanks", "that's all", "never mind")? Only on its own:
+    "thanks, now push it" is a command."""
+    text = (transcript or "").lower().replace("’", "'")
+    text = re.sub(r"[^a-z' ]", " ", text)
+    words = [w for w in text.split() if w not in _NAMES]  # "thanks Angizo" is "thanks"
+    while words and words[0] in ("hey", "hi", "ok", "okay", "so", "well"):
+        words.pop(0)
+    phrase = " ".join(words)
+    return phrase in _CLOSINGS or (bool(words) and words[0] in ("thanks", "thank") and len(words) <= 4)
+
+
 def wake_phrase() -> str:
     """How the phrase is said out loud: "Hey Angizo", or the local model's ("hey_jarvis" -> "Hey Jarvis")."""
     if engine() != "local":

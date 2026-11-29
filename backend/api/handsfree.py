@@ -8,9 +8,15 @@ Hands-free mode: open VS Code, hear a greeting, and talk to Angizo without press
 - After "Hey Angizo", the command in the same breath is run; "Hey Angizo" alone gets a blip
   and the next sentence is recorded like push-to-talk (api.ws.record_backend_audio,
   reading from the same stream).
-- When Angizo has finished answering (the panel reports speech_done), it listens once more
-  without the wake phrase, so a follow-up ("now push it", or "yes" to a question) needs no
-  phrase. Silence ends that window quietly and it goes back to waiting for the phrase.
+- Conversation mode: after "Hey Angizo", Angizo stays in the conversation. Each time it
+  finishes answering, it listens again without the wake phrase ("now push it", "explain
+  that error", "yes"), for as long as you keep talking. The conversation ends when you say
+  nothing for CONVERSATION_LISTEN_S after an answer, or say "thanks", "that's all" and the
+  like. With memory (tools/memory.py), "it", "that" and "those" mean what was just said.
+- While another app is taking sound from the microphone (you are talking to Claude, Copilot,
+  or on a call), hands-free steps aside: what is said is not taken as "Hey Angizo", and a
+  conversation ends. It comes back by itself when the other app stops (tools/mic_users.py).
+- Only one VS Code window listens at a time: turning hearing on in one stops it in others.
 - Hearing off (Ctrl+Alt+H in the extension) closes the stream: the microphone is released
   and nothing is heard at all, however often the wake phrase is said.
 """
@@ -25,11 +31,12 @@ from typing import Callable, Optional
 
 import numpy as np
 
-from tools import wake
+from tools import mic_users, wake
 
 logger = logging.getLogger("angizo.handsfree")
 
-FOLLOW_UP_NO_SPEECH_S = 5.0  # how long a follow-up waits for you to start talking
+CONVERSATION_LISTEN_S = 8.0   # after an answer, how long Angizo waits for you to say the next thing
+OTHER_APP_WINDOW_S = 2.0      # another app using the mic this recently: the speech was for it
 
 
 class MicFeed:
@@ -94,7 +101,8 @@ class HandsFree:
     PREBUFFER_BLOCKS = 5     # 0.5 s kept from before speech started, so "Hey" is not cut off
     STANDBY_REFRESH_S = 30   # reconnect the waiting Speko stream this often (an idle one costs nothing)
 
-    def __init__(self, ws, session_id, record, deliver=None, detector_loader=wake.load_detector):
+    def __init__(self, ws, session_id, record, deliver=None, detector_loader=wake.load_detector,
+                 mic_watch=mic_users.watcher):
         self.ws = ws
         self.session_id = session_id
         self.record = record    # api.ws.record_backend_audio
@@ -105,8 +113,13 @@ class HandsFree:
         self.feed: Optional[MicFeed] = None
         self.enabled = False
         self.capturing = False
-        self.speaking = False    # the panel is playing Angizo's voice
-        self.follow_up = False   # listen once more, without the phrase, when Angizo stops talking
+        self.speaking = False        # Angizo's voice is playing
+        self.in_conversation = False  # after an answer, listen again without the phrase
+        self.paused_for: Optional[str] = None  # another app that is using the microphone
+        self._mic_watch = mic_watch
+        self.mic_users: Optional[mic_users.MicUsers] = None
+        self._watch_task = None
+        self._sentence_started = 0.0
         self._recent = deque(maxlen=self.PREBUFFER_BLOCKS)
         self._standby = None
         self._standby_at = 0.0
@@ -134,13 +147,21 @@ class HandsFree:
             return False
         self.gate = wake.SpeechGate() if self.uses_speko else None
         self.enabled = True
+        self.mic_users = self._mic_watch() if self._mic_watch else None
+        if self.mic_users is not None:
+            self._watch_task = asyncio.get_running_loop().create_task(self._watch_other_apps())
         self._refresh_standby()
         await self.ws.send_json({"type": "hearing_status", "state": "waiting", "phrase": wake.wake_phrase()})
         return True
 
-    async def stop(self):
+    async def stop(self, state: str = "off", detail: str = ""):
+        """Stop listening. state "elsewhere": another VS Code window listens now."""
         self.enabled = False
-        self.follow_up = False
+        self.in_conversation = False
+        self.paused_for = None
+        if self._watch_task is not None:
+            self._watch_task.cancel()
+            self._watch_task = None
         if self._task is not None and not self._task.done():
             from api.ws import active_mic_tasks
             if self.session_id in active_mic_tasks:
@@ -149,7 +170,10 @@ class HandsFree:
             self.feed.close()
             self.feed = None
         await self._drop_standby()
-        await self.ws.send_json({"type": "hearing_status", "state": "off"})
+        message = {"type": "hearing_status", "state": state}
+        if detail:
+            message["detail"] = detail
+        await self.ws.send_json(message)
 
     # ── A Speko stream kept connected, so the first words are transcribed at once ──
 
@@ -178,11 +202,14 @@ class HandsFree:
         if not self.enabled or self.capturing:
             return
         self._recent.append(block)
+        if self.paused_for:
+            return  # someone is talking to another app
         if self.uses_speko:
             if self.speaking:
                 return  # Angizo's own voice from the speakers is not someone talking
             level = float(np.sqrt(np.mean(block[:, 0].astype("float64") ** 2))) if block.size else 0.0
             if self.gate.feed(level):
+                self._sentence_started = time.monotonic()
                 self._start(self._addressed_sentence())
             elif time.monotonic() - self._standby_at > self.STANDBY_REFRESH_S:
                 self._refresh_standby()
@@ -206,12 +233,13 @@ class HandsFree:
             await coro
         except Exception as e:
             logger.error(f"[HandsFree] Capture failed: {e}")
-            self.follow_up = False
+            self.in_conversation = False
         finally:
             self.capturing = False
-            if self.enabled:
+            if self.enabled and not self.paused_for:
                 self._refresh_standby()
-                await self.ws.send_json({"type": "hearing_status", "state": "waiting",
+                await self.ws.send_json({"type": "hearing_status",
+                                         "state": "conversation" if self.in_conversation else "waiting",
                                          "phrase": wake.wake_phrase()})
 
     async def _addressed_sentence(self):
@@ -229,17 +257,18 @@ class HandsFree:
             if heard:
                 logger.info(f"[HandsFree] Not for Angizo, ignored: '{heard}'")
             return
+        other = self._other_app_since(self._sentence_started)
+        if other:
+            logger.info(f"[HandsFree] '{heard}' was said while {other} was using the microphone: not for Angizo")
+            return
         logger.info(f"[HandsFree] Addressed: '{heard}'")
         await self.ws.send_json({"type": "barge_in"})
         if command:
             await self.ws.send_json({"type": "mic_status", "state": "idle", "transcript": heard})
-            if self.deliver is not None:
-                await self.deliver(self.ws, self.session_id, command)
-            self.follow_up = True
+            await self._run_command(command)
         else:
             # "Hey Angizo" on its own: a blip, then listen for the command
-            heard = await self.record(self.ws, self.session_id, feed=self.feed)
-            self.follow_up = bool(heard)
+            await self._next_sentence("wake")
 
     # ── Recording the next sentence (after the phrase, a key press, or for a follow-up) ──
 
@@ -252,16 +281,78 @@ class HandsFree:
         if not follow_up:
             # The phrase interrupts Angizo if it is talking, like pressing the mic key
             await self.ws.send_json({"type": "barge_in"})
-        heard = await self.record(self.ws, self.session_id, feed=self.feed,
+        started = time.monotonic()
+        heard = await self.record(self.ws, self.session_id, feed=self.feed, deliver=False,
                                   quiet_no_speech=follow_up,
-                                  no_speech_s=FOLLOW_UP_NO_SPEECH_S if follow_up else None)
-        self.follow_up = bool(heard)  # a command was given: listen for a follow-up after the answer
+                                  no_speech_s=CONVERSATION_LISTEN_S if follow_up else None)
+        if not heard:
+            if follow_up:
+                self._end_conversation("you said nothing after the answer")
+            return
+        other = self._other_app_since(started)
+        if other:
+            self._end_conversation(f"{other} was using the microphone")
+            return
+        if wake.is_closing(heard):
+            self._end_conversation(f"you said '{heard}'")
+            self._earcon("complete")
+            return
+        command = wake.match_wake(heard)
+        if command == "":  # "Hey Angizo" again, mid-conversation: still listening
+            self.in_conversation = True
+            self.listen(reason="follow_up")
+            return
+        await self._run_command(command if command else heard)
+
+    async def _run_command(self, command: str):
+        """Run what was said, and stay in the conversation for the next turn."""
+        self.in_conversation = True
+        if self.deliver is not None:
+            await self.deliver(self.ws, self.session_id, command)
+
+    def _end_conversation(self, why: str):
+        if self.in_conversation:
+            logger.info(f"[HandsFree] Conversation ended: {why}")
+        self.in_conversation = False
 
     def speech_done(self, busy: bool):
-        """The panel finished speaking. If a conversation is going on, listen for the next turn."""
-        if self.enabled and self.follow_up and not busy and not self.capturing:
-            self.follow_up = False
+        """Angizo finished speaking. In a conversation, listen for the next turn."""
+        if self.enabled and self.in_conversation and not busy and not self.capturing and not self.paused_for:
             self.listen(reason="follow_up")
+
+    # ── Another app using the microphone ──────────────────────────────────────
+
+    def _other_app_since(self, started: float) -> Optional[str]:
+        if self.mic_users is None:
+            return None
+        return self.mic_users.other_app(within=time.monotonic() - started + OTHER_APP_WINDOW_S)
+
+    async def _watch_other_apps(self):
+        """Step aside while another app uses the microphone; come back when it stops."""
+        try:
+            while self.enabled:
+                other = self.mic_users.other_app(within=OTHER_APP_WINDOW_S) if self.mic_users else None
+                if other and not self.paused_for:
+                    self.paused_for = other
+                    self._end_conversation(f"{other} is using the microphone")
+                    logger.info(f"[HandsFree] Paused: {other} is using the microphone")
+                    await self.ws.send_json({"type": "hearing_status", "state": "paused",
+                                             "detail": f"{other} is using the microphone"})
+                elif not other and self.paused_for:
+                    logger.info(f"[HandsFree] {self.paused_for} let go of the microphone: listening again")
+                    self.paused_for = None
+                    if self.gate is not None:
+                        self.gate = wake.SpeechGate()  # the room may have changed: learn it again
+                    await self.ws.send_json({"type": "hearing_status", "state": "waiting",
+                                             "phrase": wake.wake_phrase()})
+                await asyncio.sleep(0.5)
+        except asyncio.CancelledError:
+            pass
+
+    def _earcon(self, name: str):
+        play = getattr(self.ws, "earcon", None)
+        if callable(play):
+            play(name)
 
 
 # ── The greeting ────────────────────────────────────────────────────────────
@@ -285,7 +376,8 @@ def first_name(repo_path: str) -> str:
         return ""
 
 
-def build_greeting(name: str, status: dict, hearing_on: bool, phrase: str, hour: int = None) -> str:
+def build_greeting(name: str, status: dict, hearing_on: bool, phrase: str, hour: int = None,
+                   last: str = "") -> str:
     hour = datetime.now().hour if hour is None else hour
     hello = _part_of_day(hour) + (f", {name}." if name else ".")
     if status.get("error") or not status.get("branch"):
@@ -298,4 +390,6 @@ def build_greeting(name: str, status: dict, hearing_on: bool, phrase: str, hour:
         hint = f"Say {phrase} when you need me."
     else:
         hint = "Press Control Alt Space to talk to me."
-    return f"{hello} {where} {hint}"
+    # From memory: where you left off in an earlier session
+    earlier = f" Last time, you asked: {last.rstrip('.?!')}." if last else ""
+    return f"{hello} {where}{earlier} {hint}"

@@ -12,6 +12,8 @@ from typing import TypedDict, Optional, Literal
 class AgentState(TypedDict, total=False):
     # Input
     transcript: str
+    # What was said and noticed before in this project, oldest first (tools/memory.py)
+    memory: str
 
     # [context] git status, diff and code-search snippets; [reason] adds risk_band
     context: dict
