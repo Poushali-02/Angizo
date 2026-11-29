@@ -1,0 +1,145 @@
+angizo-extension/package.json
+  s_2adf9dde9c0a0e::t_8715c0b47ff974 5
+angizo-extension/src/observer/copilot-watcher.ts
+  s_2adf9dde9c0a0e::t_8715c0b47ff974 12,194-196
+angizo-extension/test/e2e/suite.js
+  s_2adf9dde9c0a0e::t_a685f9c28797dd 270-284
+backend/api/ws.py
+  s_2adf9dde9c0a0e::t_bce237a7f51e68 801
+backend/tests/test_voice.py
+  s_2adf9dde9c0a0e::t_bce237a7f51e68 280-297
+  s_2adf9dde9c0a0e::t_b2491cb259f98f 298-319
+backend/tools/voice_out.py
+  s_2adf9dde9c0a0e::t_b2491cb259f98f 37-40,264-270
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "autter_version": "3.9.1",
+  "base_commit_sha": "97fe7accdcba6b6fd7ff5ac5e97f890287ced25e",
+  "branch": "fix/atomic-saves",
+  "prompts": {
+    "s_2adf9dde9c0a0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64563ae5-3f51-4e7b-b39d-5a6e8568c454",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Poushali Bhattacharyya <poushalibhattacharyya02@gmail.com>",
+      "messages_url": "cas:2042dc942b707a6497d916c376f7b9feaf730e496e3125f7072804d48121effa",
+      "total_additions": 72,
+      "total_deletions": 5,
+      "accepted_lines": 72,
+      "overriden_lines": 1
+    }
+  },
+  "sessions": {
+    "s_2adf9dde9c0a0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64563ae5-3f51-4e7b-b39d-5a6e8568c454",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Poushali Bhattacharyya <poushalibhattacharyya02@gmail.com>",
+      "messages_url": "cas:2042dc942b707a6497d916c376f7b9feaf730e496e3125f7072804d48121effa",
+      "stats": {
+        "total_additions": 72,
+        "total_deletions": 5,
+        "accepted_lines": 72,
+        "overriden_lines": 1,
+        "files": {
+          "Left.txt": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/package.json": {
+            "total_additions": 1,
+            "total_deletions": 1,
+            "accepted_lines": 1,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/copilot-watcher.ts": {
+            "total_additions": 4,
+            "total_deletions": 0,
+            "accepted_lines": 4,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/manual-watcher.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/observer-hud.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/observer/terminal-watcher.ts": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/webview/pcm-processor.js": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "angizo-extension/test/e2e/suite.js": {
+            "total_additions": 15,
+            "total_deletions": 0,
+            "accepted_lines": 15,
+            "overriden_lines": 0
+          },
+          "backend/api/ws.py": {
+            "total_additions": 1,
+            "total_deletions": 0,
+            "accepted_lines": 1,
+            "overriden_lines": 0
+          },
+          "backend/tests/test_voice.py": {
+            "total_additions": 40,
+            "total_deletions": 0,
+            "accepted_lines": 40,
+            "overriden_lines": 1
+          },
+          "backend/tools/voice_out.py": {
+            "total_additions": 11,
+            "total_deletions": 4,
+            "accepted_lines": 11,
+            "overriden_lines": 0
+          },
+          "design-mockups/panel_dark.html": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "design-mockups/panel_dark_floating.html": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "design-mockups/panel_light.html": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          },
+          "design-mockups/panel_light_floating.html": {
+            "total_additions": 0,
+            "total_deletions": 0,
+            "accepted_lines": 0,
+            "overriden_lines": 0
+          }
+        }
+      }
+    }
+  },
+  "integrity": {"v":1,"commit":"97fe7accdcba6b6fd7ff5ac5e97f890287ced25e","tree":"57134dc636318844e7a1f4927004a2180a486672","files":{"angizo-extension/package.json":"7fe5372ed9c4cdbf31c70b4661d89ac4f00de668","angizo-extension/src/observer/copilot-watcher.ts":"e12e5e3fb9bd47b0cbf053ed746f930b19311a73","angizo-extension/test/e2e/suite.js":"d80671e785b7538fef328f8710ca6095ca56f7b4","backend/api/ws.py":"ca319f279602fe66d05a0ab3d5ab8e06f8e87949","backend/tests/test_voice.py":"678e4b84caa935daa80a890a2472cfc605287f27","backend/tools/voice_out.py":"90f961c24dd15bfcdd4f5a24867a8c18b36fd611"},"digest":"2b6886452cc59a7ba1a0a6e2701482cbf734bc899d201740605f7d8338b10ce7"}
+}
