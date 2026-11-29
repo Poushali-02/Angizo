@@ -110,7 +110,7 @@ Angizo exposes native VS Code commands and accessible keyboard shortcuts:
 | **Confirm Action (Yes)** | `angizo.confirm` | `Alt+Y` (`Cmd+Alt+Y`) | Confirms a pending agent action or sensitive file access.    |
 | **Cancel Action (No)** | `angizo.cancel` | `Alt+N` (`Cmd+Alt+N`) | Cancels a pending agent action or sensitive file access.    |
 | **Toggle Copilot Observer** | `angizo.toggleObserver` | *Palette* | Mutes or unmutes Copilot ambient audio earcons and HUD.    |
-| **Show/Hide the Panel** | `angizo.togglePanel` | `Ctrl+Alt+P` (`Cmd+Alt+P`), a right-click on the floating cat, or the Angizo item in the status bar | The panel stays closed until you ask for it: the backend plays Angizo's voice, and the floating cat and the status bar show what it is doing. |
+| **Show/Hide the Panel** | `angizo.togglePanel` | `Ctrl+Alt+P` (`Cmd+Alt+P`), a right-click on the floating cat, or the Angizo item in the status bar | The panel stays closed until you ask for it: the backend plays Angizo's voice, and the floating cat and the status bar show what it is doing. The panel shows what Angizo is doing now, what it is saying, the yes/no question, and what it noticed (▷ says a line again). |
 | **Show Panel** | `angizo.showPanel` | *Palette* | Shows the Angizo panel (with the cat) in the right sidebar. |
 | **Start Voice Input** | `angizo.startVoiceInput` | *Palette* | Shows the panel without taking focus and starts listening. |
 | **Stop Voice Input** | `angizo.stopVoiceInput` | *Palette* | Stops the microphone. |
