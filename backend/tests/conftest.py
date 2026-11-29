@@ -14,6 +14,8 @@ from pathlib import Path
 
 # Must happen before any backend module is imported: config.py and main.py read these at import time.
 os.environ["ANGIZO_SKIP_DOTENV"] = "1"
+# The panel plays the voice in tests: nothing comes out of the speakers (test_voice.py tests the speaker)
+os.environ["ANGIZO_VOICE"] = "panel"
 for _key in list(os.environ):
     if _key.startswith(("SARVAM_API_KEY", "GROQ_API_KEY", "GEMINI_API_KEY", "ELEVENLABS_API_KEY", "GITHUB_PAT", "SPEKO_API_KEY")):
         del os.environ[_key]

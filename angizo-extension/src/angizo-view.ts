@@ -3,16 +3,29 @@
  *
  * The Angizo panel as a view in the right (secondary) sidebar, instead of an editor tab.
  *
- * The webview is where audio plays, so it has to exist even when nobody opened the sidebar:
+ * The backend plays Angizo's voice (backend/api/voice_router.py), so the panel stays closed
+ * until the user opens it (Ctrl+Alt+P, a right-click on the floating cat, or the status bar):
  *   - messages sent before the webview's script is ready are queued and delivered once it says
- *     "webview_ready" (nothing is lost while it loads);
- *   - ensureResolved() creates it once, then hands focus straight back to the editor;
- *   - retainContextWhenHidden keeps it (and its audio) alive when the sidebar is closed.
+ *     "webview_ready" (nothing is lost while it loads, or while the panel was never opened);
+ *   - a router can take a message elsewhere first: beeps and spoken lines go to the backend;
+ *   - only when the panel has to play something itself (the backend can't, or isn't running)
+ *     does ensureResolved() create it, handing focus straight back to the editor;
+ *   - retainContextWhenHidden keeps it (and any audio) alive when the sidebar is closed.
  */
 
 import * as vscode from "vscode";
 
 const MAX_QUEUED = 100;
+
+/** True if the webview has to play this message's sound itself. */
+export function needsPanelAudio(message: unknown): boolean {
+  const m = message as { type?: string; payload?: { type?: string; audio_base64?: string; audio_stream?: string } };
+  if (!m || typeof m !== "object") return false;
+  if (m.type === "play_earcon" || m.type === "speak_text" || m.type === "backend_down") return true;
+  if (m.type !== "backend_message" || !m.payload) return false;
+  const p = m.payload;
+  return !!p.audio_base64 || !!p.audio_stream || p.type === "audio_chunk";
+}
 
 export class AngizoView implements vscode.WebviewViewProvider, vscode.Disposable {
   static readonly viewId = "angizo.view";
@@ -21,6 +34,7 @@ export class AngizoView implements vscode.WebviewViewProvider, vscode.Disposable
   private ready = false;
   private queue: unknown[] = [];
   private resolving: Promise<void> | undefined;
+  private router: ((message: unknown) => boolean) | undefined;
   private readonly received = new vscode.EventEmitter<any>();
   private readonly disposables: vscode.Disposable[] = [this.received];
 
@@ -38,6 +52,16 @@ export class AngizoView implements vscode.WebviewViewProvider, vscode.Disposable
 
   get isReady(): boolean {
     return this.ready;
+  }
+
+  /** True while the panel is on screen. */
+  get visible(): boolean {
+    return !!this.view && this.view.visible;
+  }
+
+  /** `route` sees every message first; returning true means it was handled elsewhere. */
+  setRouter(route: (message: unknown) => boolean): void {
+    this.router = route;
   }
 
   resolveWebviewView(view: vscode.WebviewView): void {
@@ -63,6 +87,7 @@ export class AngizoView implements vscode.WebviewViewProvider, vscode.Disposable
 
   /** Send a message to the webview, or queue it until the webview is ready. */
   postMessage(message: unknown): void {
+    if (this.router && this.router(message)) return;
     if (this.view && this.ready) {
       void this.view.webview.postMessage(message);
       return;
@@ -72,7 +97,8 @@ export class AngizoView implements vscode.WebviewViewProvider, vscode.Disposable
     if (m && m.type === "play_earcon" && m.earconType === "tick") return;
     this.queue.push(message);
     if (this.queue.length > MAX_QUEUED) this.queue.shift();
-    void this.ensureResolved();
+    // Open the panel only if it must play this itself; otherwise it waits for the user
+    if (needsPanelAudio(message)) void this.ensureResolved();
   }
 
   /** Create the view if it doesn't exist yet, without leaving focus in it. */
