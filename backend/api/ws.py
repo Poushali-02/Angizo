@@ -256,7 +256,7 @@ async def send_spoken(ws: WebSocket, message: dict, text: str):
             _log_speech(first_audio, first)
             if rest:
                 await stream_spoken(ws, {"type": "audio_narration", "channel": "agent_continuation",
-                                         "narration": rest}, rest)
+                                         "rest_of_reply": True, "narration": rest}, rest)
             return
         await stream_spoken(ws, {**message, "spoken_text": text}, text)
         return
@@ -269,6 +269,7 @@ async def send_spoken(ws: WebSocket, message: dict, text: str):
         await ws.send_json({
             "type": "audio_narration",
             "channel": "agent_continuation",  # the panel plays it without adding a new feed entry
+            "rest_of_reply": True,  # stopping the reply also stops this part (api/voice_router.py)
             "narration": rest,
             "audio_base64": rest_audio,
         })
@@ -766,7 +767,7 @@ async def ws_session(ws: WebSocket):
                             await other.stop(state="elsewhere", detail="another VS Code window is listening")
                     if hf is None:
                         hf = hands_free_sessions[session_id] = HandsFree(
-                            ws, session_id, record_backend_audio, deliver=handle_voice_transcript)
+                            ws, session_id, record_backend_audio, deliver=handle_voice_transcript, say=say)
                     await hf.start()
                 elif hf is not None:
                     await hf.stop()
@@ -787,7 +788,7 @@ async def ws_session(ws: WebSocket):
             elif msg_type == "speech_done":
                 _speech_finished(session_id)
 
-            elif msg_type == "stop_speech":  # the mic key or a new command cuts Angizo off
+            elif msg_type == "stop_speech":  # Stop, the mic key or a new command cuts Angizo off
                 ws.stop_speech()
 
             elif msg_type == "earcon":

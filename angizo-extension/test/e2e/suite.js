@@ -126,6 +126,16 @@ exports.run = async function run() {
     assert.strictEqual(ext.exports.voiceMode, "backend");
   });
 
+  await check("Stop (Escape while speaking, or Ctrl+Alt+S) tells the backend to stop talking", async () => {
+    const bindings = vscode.extensions.getExtension("angizo-team.angizo").packageJSON.contributes.keybindings;
+    assert.ok(bindings.some((b) => b.command === "angizo.stopSpeaking" && b.key === "ctrl+alt+s"));
+    assert.ok(bindings.some((b) => b.command === "angizo.stopSpeaking" && b.key === "escape" &&
+      /angizo\.speaking/.test(b.when || "")), "Escape must only stop Angizo while it is speaking");
+    const before = countWhere((m) => m.type === "stop_speech");
+    await vscode.commands.executeCommand("angizo.stopSpeaking");
+    await waitFor("stop_speech", () => countWhere((m) => m.type === "stop_speech") > before);
+  });
+
   await check("the mic shortcut (Ctrl+Alt+Space) starts and stops the backend mic", async () => {
     const bindings = vscode.extensions.getExtension("angizo-team.angizo").packageJSON.contributes.keybindings;
     assert.ok(bindings.some((b) => b.command === "angizo.toggleMic" && b.key === "ctrl+alt+space"));
