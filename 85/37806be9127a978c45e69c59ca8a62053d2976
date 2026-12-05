@@ -1,0 +1,66 @@
+CHANGELOG.md
+  s_2adf9dde9c0a0e::t_735bed449568bb 5-21
+angizo-extension/src/webview/main.js
+  s_2adf9dde9c0a0e::t_e5a42624b510e5 770
+angizo-extension/test/e2e/suite.js
+  s_2adf9dde9c0a0e::t_403986e5a6628e 129-138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "autter_version": "3.9.1",
+  "base_commit_sha": "8537806be9127a978c45e69c59ca8a62053d2976",
+  "branch": "fix/mic-key-and-stop",
+  "prompts": {
+    "s_2adf9dde9c0a0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64563ae5-3f51-4e7b-b39d-5a6e8568c454",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Poushali Bhattacharyya <poushalibhattacharyya02@gmail.com>",
+      "messages_url": "cas:95ce1a8c54fcd4995214eac3922b3fca96a06ff08f700c50d7f4bd2d85c80db6",
+      "total_additions": 28,
+      "total_deletions": 4,
+      "accepted_lines": 28,
+      "overriden_lines": 0
+    }
+  },
+  "sessions": {
+    "s_2adf9dde9c0a0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64563ae5-3f51-4e7b-b39d-5a6e8568c454",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Poushali Bhattacharyya <poushalibhattacharyya02@gmail.com>",
+      "messages_url": "cas:95ce1a8c54fcd4995214eac3922b3fca96a06ff08f700c50d7f4bd2d85c80db6",
+      "stats": {
+        "total_additions": 28,
+        "total_deletions": 4,
+        "accepted_lines": 28,
+        "overriden_lines": 0,
+        "files": {
+          "CHANGELOG.md": {
+            "total_additions": 17,
+            "total_deletions": 0,
+            "accepted_lines": 17,
+            "overriden_lines": 0
+          },
+          "angizo-extension/src/webview/main.js": {
+            "total_additions": 1,
+            "total_deletions": 4,
+            "accepted_lines": 1,
+            "overriden_lines": 0
+          },
+          "angizo-extension/test/e2e/suite.js": {
+            "total_additions": 10,
+            "total_deletions": 0,
+            "accepted_lines": 10,
+            "overriden_lines": 0
+          }
+        }
+      }
+    }
+  },
+  "integrity": {"v":1,"commit":"8537806be9127a978c45e69c59ca8a62053d2976","tree":"25375a5f8853cc8c98e2f859047d9ab0ff3e4111","files":{"CHANGELOG.md":"da071e21a985b76ade3be0393dc06251d866c43a","angizo-extension/src/webview/main.js":"29e1a4e2f8fd59eee0f7b20140f5498185b46831","angizo-extension/test/e2e/suite.js":"9a05e9d7f895867e6f653388f1d0816ebb3bf455"},"digest":"487a80531cf94723bb8dcd48d94495673ec92c7dec7a42113e91f6bb94a642e5"}
+}
