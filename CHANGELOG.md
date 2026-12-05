@@ -2,6 +2,23 @@
 
 All notable changes to Angizo, newest first. Each entry names the branch it came from; all are merged into `main` through pull requests.
 
+## 2026-12-05: Stop button, and the mic key always works (branch `fix/mic-key-and-stop`, extension 0.4.1)
+
+### Added
+- **Stop speaking.** `Angizo: Stop Speaking` (`angizo.stopSpeaking`): **Escape** while Angizo is talking, **Ctrl+Alt+S** at any time, the **■ Stop** button next to "Saying" in the panel, or a click on the status bar item while it says "speaking". It stops the whole reply, not just the sentence playing: a reply is spoken in two parts (its first sentence, then the rest), and a rest that arrives after Stop is shown in the panel but not played. The next thing Angizo says (an ack, an answer, a notice) is heard as usual. Escape only belongs to Angizo while it is speaking (`angizo.speaking`), and not while a suggestion list, find box, quick open, rename box or snippet is open.
+
+### Fixed
+- **The mic key was ignored while another app held the microphone.** With hands-free on, Ctrl+Alt+Space records through hands-free, which threw away anything said while another app (Brave, here) had the mic open, with no sound or message. A key press is always meant for Angizo, so it is no longer checked against other apps; only the wake phrase is.
+- **Speech set aside for another app is no longer dropped silently.** Angizo says "I didn't act on that, because Brave is using the microphone. Press Control Alt Space to talk to me anyway."
+- **"Hey Angizo" on its own, after the mic key or mid-conversation, now listens for the command.** It used to ask for a new recording while the current one was still marked as running, which was refused, so nothing listened.
+
+### Tests
+- Backend: new in `test_handsfree.py` (the key works while Brave has the mic; key then "Hey Angizo" alone then the command; the spoken notice; app names) and `test_voice.py` (Stop silences the rest of the reply, clip or stream; without Stop the rest plays; the mic key after Stop lets Angizo speak again).
+- End-to-end (VS Code): 23 passed (new: the Stop command and its keys send `stop_speech`). One earlier run had 2 unrelated checks fail; they passed on the rerun.
+
+### Not checked yet
+- Stop and the key-over-Brave case with your own voice and speakers.
+
 ## 2026-11-29: Memory, conversation mode, and stepping aside for other apps (branch `feat/memory-conversation`, extension 0.4.0)
 
 ### Added

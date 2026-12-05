@@ -16,6 +16,8 @@ Hands-free mode: open VS Code, hear a greeting, and talk to Angizo without press
 - While another app is taking sound from the microphone (you are talking to Claude, Copilot,
   or on a call), hands-free steps aside: what is said is not taken as "Hey Angizo", and a
   conversation ends. It comes back by itself when the other app stops (tools/mic_users.py).
+  Pressing the mic key (Ctrl+Alt+Space) is always for Angizo, other app or not. Speech that is
+  set aside because of another app is never dropped silently: Angizo says why.
 - Only one VS Code window listens at a time: turning hearing on in one stops it in others.
 - Hearing off (Ctrl+Alt+H in the extension) closes the stream: the microphone is released
   and nothing is heard at all, however often the wake phrase is said.
@@ -102,11 +104,12 @@ class HandsFree:
     STANDBY_REFRESH_S = 30   # reconnect the waiting Speko stream this often (an idle one costs nothing)
 
     def __init__(self, ws, session_id, record, deliver=None, detector_loader=wake.load_detector,
-                 mic_watch=mic_users.watcher):
+                 mic_watch=mic_users.watcher, say=None):
         self.ws = ws
         self.session_id = session_id
         self.record = record    # api.ws.record_backend_audio
         self.deliver = deliver  # api.ws.handle_voice_transcript
+        self.say = say          # api.ws.say: a short spoken line
         self.detector_loader = detector_loader
         self.detector = None
         self.gate: Optional[wake.SpeechGate] = None
@@ -278,6 +281,7 @@ class HandsFree:
 
     async def _next_sentence(self, reason: str):
         follow_up = reason == "follow_up"
+        by_key = reason == "key"  # the mic key was pressed: this sentence is for Angizo whatever else is open
         if not follow_up:
             # The phrase interrupts Angizo if it is talking, like pressing the mic key
             await self.ws.send_json({"type": "barge_in"})
@@ -289,18 +293,22 @@ class HandsFree:
             if follow_up:
                 self._end_conversation("you said nothing after the answer")
             return
-        other = self._other_app_since(started)
+        other = None if by_key else self._other_app_since(started)
         if other:
             self._end_conversation(f"{other} was using the microphone")
+            logger.info(f"[HandsFree] '{heard}' was said while {other} was using the microphone: not acted on")
+            await self._tell(f"I didn't act on that, because {app_name(other)} is using the microphone. "
+                             "Press Control Alt Space to talk to me anyway.")
             return
         if wake.is_closing(heard):
             self._end_conversation(f"you said '{heard}'")
             self._earcon("complete")
             return
         command = wake.match_wake(heard)
-        if command == "":  # "Hey Angizo" again, mid-conversation: still listening
+        if command == "":  # "Hey Angizo" on its own, or again mid-conversation: still listening
+            # (recorded right here: this capture is still running, so listen() would refuse)
             self.in_conversation = True
-            self.listen(reason="follow_up")
+            await self._next_sentence("key" if by_key else "follow_up")
             return
         await self._run_command(command if command else heard)
 
@@ -349,10 +357,21 @@ class HandsFree:
         except asyncio.CancelledError:
             pass
 
+    async def _tell(self, text: str):
+        if self.say is not None:
+            await self.say(self.ws, text)
+
     def _earcon(self, name: str):
         play = getattr(self.ws, "earcon", None)
         if callable(play):
             play(name)
+
+
+def app_name(process: str) -> str:
+    """"brave.exe" -> "Brave": how to say another app's name."""
+    name = str(process or "").strip()
+    name = name[:-4] if name.lower().endswith(".exe") else name
+    return name[:1].upper() + name[1:] if name else "another app"
 
 
 # ── The greeting ────────────────────────────────────────────────────────────

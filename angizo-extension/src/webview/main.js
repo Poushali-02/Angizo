@@ -100,6 +100,14 @@
   const sayingEl = document.getElementById('saying');
   const sayingLabelEl = document.getElementById('sayingLabel');
   const sayingTextEl = document.getElementById('sayingText');
+  const stopBtn = document.getElementById('stopBtn');
+  if (stopBtn) {
+    // Stop: the extension silences the backend's voice (or this panel's) and the rest of the reply
+    stopBtn.addEventListener('click', () => vscode.postMessage({ type: 'stop_speaking' }));
+  }
+  // Stop was pressed: the rest of the current reply (rest_of_reply) is shown but not played,
+  // until Angizo has something new to say
+  let hushed = false;
   function showSaying(text, append) {
     if (!sayingEl || !sayingTextEl || !text) return;
     sayingTextEl.textContent = append && sayingTextEl.textContent ? `${sayingTextEl.textContent} ${text}` : text;
@@ -381,6 +389,7 @@
       if (catHintEl) catHintEl.textContent = hint;
       // "Saying" while it talks, "Last said" after
       if (sayingLabelEl) sayingLabelEl.textContent = state === 'speaking' ? 'Saying' : 'Last said';
+      if (stopBtn) stopBtn.hidden = state !== 'speaking';
     }
   }
   setInterval(updateCat, 250);
@@ -644,7 +653,8 @@
     if (msg.type === 'play_earcon') {
       playEarcon(msg.earconType);
     } else if (msg.type === 'stop_speech') {
-      // The mic shortcut or a new command interrupts whatever Angizo is saying
+      // Stop, the mic shortcut or a new command interrupts whatever Angizo is saying
+      hushed = true;
       AudioQueue.stop();
     } else if (msg.type === 'backend_down') {
       // Mic pressed while the backend is stopped: it records the mic, so nothing can happen.
@@ -679,6 +689,11 @@
       updateCat();
     } else if (msg.type === 'backend_message') {
       const payload = msg.payload;
+      if (payload.type !== 'audio_chunk' && !payload.rest_of_reply &&
+          (payload.audio_base64 || payload.audio_stream || payload.type === 'ack' ||
+           (payload.type === 'mic_status' && payload.state === 'recording'))) {
+        hushed = false; // something new to say
+      }
       if (payload.type === 'mic_status') {
         if (payload.state === 'recording') {
           isCapturing = true;
@@ -747,9 +762,13 @@
           pendingRequestTicker = setInterval(() => playEarcon('tick'), 1800);
         }
       } else if (payload.type === 'audio_narration' && payload.channel === 'agent_continuation') {
-        // The rest of a reply whose text is already in the feed: just play it
+        // The rest of a reply whose text is already in the feed: just play it (unless it was stopped)
         showSaying(payload.narration, true);
-        playAudioNarration(payload.audio_base64, payload.narration, 0, payload.audio_stream);
+        if (payload.rest_of_reply && hushed) {
+          if (payload.audio_stream) SpeechStreams._cancelled.add(payload.audio_stream);
+        } else {
+          playAudioNarration(payload.audio_base64, payload.narration, 0, payload.audio_stream);
+        }
       } else if (payload.type === 'barge_in') {
         // The wake phrase was heard: stop talking and listen
         AudioQueue.stop();

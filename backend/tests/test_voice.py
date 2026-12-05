@@ -416,3 +416,44 @@ def test_two_windows_take_turns_instead_of_talking_together():
     assert a.done.wait(5) and b.done.wait(5)
     (s1, e1), (s2, e2) = sorted(spans)
     assert s2 >= e1 - 0.01, f"the second started at {s2 - s1:.3f}s, before the first ended at {e1 - s1:.3f}s"
+
+
+# ── Stop: the whole reply, not just the sentence playing ─────────────────────
+
+def test_stop_also_silences_the_rest_of_the_reply(backend_allowed):
+    sp = FakeSpeaker()
+    r = speaking_router(sp)
+    r.route({"type": "action_result", "detail": "Three files changed. ...", "audio_base64": "first"})
+    r.stop_speech()
+    rest = r.route({"type": "audio_narration", "channel": "agent_continuation", "rest_of_reply": True,
+                    "narration": "The rest of it.", "audio_base64": "rest"})
+    assert rest["narration"] == "The rest of it." and rest["audio_base64"] == ""  # shown, not heard
+    streamed = r.route({"type": "audio_narration", "channel": "agent_continuation", "rest_of_reply": True,
+                        "narration": "More.", "audio_stream": "s9"})
+    assert streamed["audio_stream"] == ""
+    pcm = base64.b64encode(b"\x01\x00" * 10).decode()
+    assert r.route({"type": "audio_chunk", "stream": "s9", "pcm_base64": pcm}) is None
+    assert r.route({"type": "audio_chunk", "stream": "s9", "done": True}) is None
+    assert sp.calls == [("clip", "first"), ("stop",)]
+    # The next thing Angizo says is heard again
+    r.route({"type": "audio_narration", "channel": "observer", "narration": "Saved.", "audio_base64": "ack"})
+    r.route({"type": "audio_narration", "channel": "agent_continuation", "rest_of_reply": True,
+             "narration": "x", "audio_base64": "rest2"})
+    assert sp.calls[-2:] == [("clip", "ack"), ("clip", "rest2")]
+
+
+def test_without_stop_the_rest_of_the_reply_plays(backend_allowed):
+    sp = FakeSpeaker()
+    r = speaking_router(sp)
+    r.route({"type": "action_result", "detail": "a", "audio_base64": "first"})
+    r.route({"type": "audio_narration", "rest_of_reply": True, "narration": "b", "audio_base64": "rest"})
+    assert sp.calls == [("clip", "first"), ("clip", "rest")]
+
+
+def test_pressing_the_mic_after_stop_lets_angizo_speak_again(backend_allowed):
+    sp = FakeSpeaker()
+    r = speaking_router(sp)
+    r.stop_speech()
+    r.route({"type": "mic_status", "state": "recording"})
+    r.route({"type": "audio_narration", "rest_of_reply": True, "narration": "b", "audio_base64": "rest"})
+    assert ("clip", "rest") in sp.calls

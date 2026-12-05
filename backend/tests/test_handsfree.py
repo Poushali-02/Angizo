@@ -563,3 +563,52 @@ def test_turning_hearing_on_in_one_window_stops_it_in_the_other(monkeypatch):
             assert first.receive_json() == {"type": "hearing_status", "state": "elsewhere",
                                             "detail": "another VS Code window is listening"}
             assert second.receive_json()["state"] == "waiting"
+
+
+# ── The mic key is always for Angizo; nothing is dropped without a word ──────
+
+def _key_press(monkeypatch, heard, app="brave.exe", reason="key"):
+    hf, panel, recordings, delivered = _speko_hands_free(monkeypatch, heard, mic_users=FakeMicUsers(app))
+    told = []
+
+    async def say(ws, text):
+        told.append(text)
+
+    hf.say = say
+
+    async def run():
+        await hf.start()
+        await asyncio.sleep(0.05)  # the watcher sees the other app and pauses hands-free
+        assert hf.paused_for == app
+        hf.listen(reason=reason)
+        for _ in range(4):
+            await _settle()
+        await hf.stop()
+
+    asyncio.run(run())
+    return delivered, told, recordings
+
+
+def test_the_mic_key_works_while_another_app_has_the_mic(monkeypatch):
+    """Brave holding the mic must not swallow a command you pressed Ctrl+Alt+Space for."""
+    delivered, told, _ = _key_press(monkeypatch, ["what is my git status"])
+    assert delivered == ["what is my git status"] and told == []
+
+
+def test_the_mic_key_then_hey_angizo_alone_still_gets_the_command(monkeypatch):
+    delivered, told, recordings = _key_press(monkeypatch, ["Hey, Angizo,", "what is my git status"])
+    assert delivered == ["what is my git status"] and told == []
+    assert len(recordings) == 2
+
+
+def test_speech_set_aside_for_another_app_is_explained_out_loud(monkeypatch):
+    delivered, told, _ = _key_press(monkeypatch, ["what is my git status"], reason="wake")
+    assert delivered == []
+    assert told == ["I didn't act on that, because Brave is using the microphone. "
+                    "Press Control Alt Space to talk to me anyway."]
+
+
+@pytest.mark.parametrize("process, said", [("brave.exe", "Brave"), ("Code.exe", "Code"), ("Copilot", "Copilot"),
+                                           ("", "another app")])
+def test_app_names_are_said_without_exe(process, said):
+    assert handsfree.app_name(process) == said

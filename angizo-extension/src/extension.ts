@@ -110,9 +110,17 @@ export function activate(context: vscode.ExtensionContext): AngizoApi {
   };
   const showMood = (state: string) => {
     const [icon, words] = STATUS[state] || STATUS.idle;
+    const speaking = state === "speaking";
     statusItem.text = `${icon} Angizo`;
-    statusItem.tooltip = `Angizo is ${words}. Click or press Ctrl+Alt+P to show or hide its panel.`;
-    statusItem.accessibilityInformation = { label: `Angizo is ${words}. Show or hide the panel.` };
+    // While it talks, a click stops it (Escape or Ctrl+Alt+S too); otherwise it shows the panel
+    statusItem.command = speaking ? "angizo.stopSpeaking" : "angizo.togglePanel";
+    statusItem.tooltip = speaking
+      ? "Angizo is speaking. Click, or press Escape or Ctrl+Alt+S, to stop it."
+      : `Angizo is ${words}. Click or press Ctrl+Alt+P to show or hide its panel.`;
+    statusItem.accessibilityInformation = {
+      label: speaking ? "Angizo is speaking. Stop speaking." : `Angizo is ${words}. Show or hide the panel.`,
+    };
+    void vscode.commands.executeCommand("setContext", "angizo.speaking", speaking);
   };
   showMood("idle");
   statusItem.show();
@@ -131,6 +139,7 @@ export function activate(context: vscode.ExtensionContext): AngizoApi {
       if (msg && msg.type === "speech_start") mood.panelSpeech(true);
       else if (msg && msg.type === "speech_done") mood.panelSpeech(false);
       else if (msg && msg.type === "confirm_response") mood.answered();
+      else if (msg && msg.type === "stop_speaking") void vscode.commands.executeCommand("angizo.stopSpeaking");
       // The panel's "Say it again" button: the backend (or the panel) says the line again
       else if (msg && msg.type === "say_again" && typeof (msg as { text?: unknown }).text === "string") {
         angizoView.postMessage({ type: "speak_text", text: (msg as { text: string }).text });
@@ -267,6 +276,13 @@ export function activate(context: vscode.ExtensionContext): AngizoApi {
     wsClient.toggleBackendMic();
   }
   context.subscriptions.push(vscode.commands.registerCommand("angizo.toggleMic", toggleMic));
+
+  // Stop: silence Angizo now, including the rest of the reply still on its way (the backend and
+  // the panel both drop it); the next thing it says is heard as usual
+  context.subscriptions.push(vscode.commands.registerCommand("angizo.stopSpeaking", () => {
+    angizoView.postMessage({ type: "stop_speech" });
+    mood.panelSpeech(false);
+  }));
 
   // --- Hands-free hearing: the wake phrase, with no key to press ---
   // Off by default. Ctrl+Alt+H turns it on or off, and the choice is kept across restarts,
@@ -765,6 +781,11 @@ function getWebviewContent(
       padding: 8px 11px;
     }
     .saying[hidden] { display: none; }
+    .saying .stop { margin-left: auto; font: inherit; font-size: 11px; padding: 1px 8px; cursor: pointer;
+      color: var(--vscode-button-foreground); background: var(--vscode-button-background);
+      border: 1px solid var(--vscode-button-border, transparent); border-radius: 3px; }
+    .saying .stop:hover { background: var(--vscode-button-hoverBackground); }
+    .saying .stop[hidden] { display: none; }
     .saying .label { display: flex; align-items: center; gap: 4px; margin-bottom: 2px; }
 
     /* The yes/no question: the only coloured box */
@@ -1094,7 +1115,9 @@ function getWebviewContent(
 
     <!-- What Angizo is saying out loud (or said last) -->
     <section id="saying" class="saying" aria-label="What Angizo said" hidden>
-      <div class="label" id="sayingLabel">Saying</div>
+      <div class="label"><span id="sayingLabel">Saying</span>
+        <button id="stopBtn" class="stop" type="button" title="Stop speaking (Escape or Ctrl+Alt+S)" hidden>&#9632; Stop</button>
+      </div>
       <div id="sayingText"></div>
     </section>
 
