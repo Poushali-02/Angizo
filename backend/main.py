@@ -25,6 +25,8 @@ logging.basicConfig(
     format="%(asctime)s [%(name)s] %(levelname)s: %(message)s",
 )
 logger = logging.getLogger("angizo")
+# httpx logs every request URL at INFO; keep it to warnings so no URL (or anything in it) is printed
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 # --- App ---
 app = FastAPI(

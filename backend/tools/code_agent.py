@@ -203,6 +203,11 @@ async def answer(question: str, root: str, chat: Chat, editor: Optional[dict] = 
         if (reply or {}).get("error"):  # a malformed tool call from the model: ask once more
             logger.info(f"[CodeAgent] {reply['error']}: asking again")
             reply = await chat(messages, tools=TOOLS, tool_choice="auto")
+            if (reply or {}).get("error"):
+                # Malformed twice: this round is lost, but the question isn't. Keep looking
+                # with the rounds that are left rather than answering from half the evidence.
+                logger.info(f"[CodeAgent] {reply['error']} again: going on to the next round")
+                continue
         calls = (reply or {}).get("tool_calls") or []
         if not calls:
             text = _spoken((reply or {}).get("content") or "")
@@ -213,8 +218,9 @@ async def answer(question: str, root: str, chat: Chat, editor: Optional[dict] = 
                 # Giving up after one look: another try with different names
                 nudge = ("Don't give up yet: search again with different names the code would use "
                          "(constants, function names, snake_case guesses).")
-            elif text and searches and not read and not (editor or {}).get("around"):
-                # Answering from search lines alone: open the code first
+            elif text and searches and not read:
+                # Answering from search lines alone: open the code first. This holds even when
+                # the editor shows code: it searched, so what's on screen wasn't the answer.
                 nudge = ("Before answering, read the lines of the most likely file around the match "
                          "(read_file), then answer from what the code says.")
             if nudge and not pushed and round_number < max_steps - 1:

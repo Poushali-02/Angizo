@@ -311,17 +311,56 @@ def test_answering_from_search_lines_alone_is_asked_to_read_first(project):
 
 
 def test_the_editor_showing_the_code_needs_no_extra_read(project):
+    replies = [{"content": "It returns the words after the name."}]
+    sent = []
+
+    async def chat(messages, tools=None, tool_choice="auto"):
+        sent.append(messages)
+        return replies.pop(0)
+
+    editor = {"file": "backend/wake.py", "line": 6, "around": "4: def match_wake(transcript: str):"}
+    result = asyncio.run(code_agent.answer("what does this do?", str(project), chat, editor=editor))
+    assert result.text == "It returns the words after the name." and len(sent) == 1
+
+
+def test_after_a_search_it_reads_even_when_the_editor_shows_other_code(project):
+    # Found live: the cursor was in charge(), the question was about get_payment_status(),
+    # and it answered from the search lines and the code on screen. Wrong.
     replies = [
         {"tool_calls": [{"id": "a", "function": {"name": "search_code", "arguments": '{"any_of": ["match_wake"]}'}}]},
-        {"content": "It returns the words after the name."},
+        {"content": "It is set on line 10."},
+        {"tool_calls": [{"id": "b", "function": {"name": "read_file", "arguments": '{"path": "backend/wake.py"}'}}]},
+        {"content": "In wake.py, line 4, match_wake checks it."},
+    ]
+    sent = []
+
+    async def chat(messages, tools=None, tool_choice="auto"):
+        sent.append([dict(m) for m in messages])
+        return replies.pop(0)
+
+    editor = {"file": "backend/other.py", "line": 10, "around": "10: status = 'succeeded'"}
+    result = asyncio.run(code_agent.answer("where is the wake phrase checked?", str(project), chat, editor=editor))
+    assert "read the lines" in sent[2][-1]["content"]
+    assert [s.action for s in result.steps] == ["search_code", "read_file"]
+    assert result.text.startswith("In wake.py, line 4")
+
+
+def test_two_malformed_tool_calls_lose_a_round_not_the_question(project):
+    # Found live: gpt-oss sent two broken tool calls in a row (Groq 400), and it stopped looking
+    replies = [
+        {"tool_calls": [{"id": "a", "function": {"name": "search_code", "arguments": '{"any_of": ["match_wake"]}'}}]},
+        {"error": "output_parse_failed"},
+        {"error": "output_parse_failed"},
+        {"tool_calls": [{"id": "b", "function": {"name": "read_file", "arguments": '{"path": "backend/wake.py"}'}}]},
+        {"content": "In wake.py, line 4."},
     ]
 
     async def chat(messages, tools=None, tool_choice="auto"):
         return replies.pop(0)
 
-    editor = {"file": "backend/wake.py", "line": 6, "around": "4: def match_wake(transcript: str):"}
-    result = asyncio.run(code_agent.answer("what does this do?", str(project), chat, editor=editor))
-    assert result.text == "It returns the words after the name."
+    result = asyncio.run(code_agent.answer("where is the wake phrase matched?", str(project), chat))
+    assert [s.action for s in result.steps] == ["search_code", "read_file"]
+    assert result.text == "In wake.py, line 4."
 
 
 def test_waiting_out_a_rate_limit_does_not_use_up_the_time_budget(project, monkeypatch):
@@ -374,3 +413,33 @@ def test_without_an_answer_the_last_editor_state_is_used():
 
     old, older_window = asyncio.run(run())
     assert old == {"file": "a.py", "line": 2} and older_window == {"file": "b.py", "line": 9}
+
+
+def test_the_gemini_key_never_goes_in_a_url(monkeypatch):
+    from tools.gemini_llm import GeminiLLM
+    seen = {}
+
+    class Client:
+        def __init__(self, *a, **k): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): return False
+        async def post(self, url, json=None, headers=None):
+            seen["url"], seen["headers"] = url, headers
+            raise RuntimeError("offline")
+
+    import tools.gemini_llm as g
+    monkeypatch.setattr(g.httpx, "AsyncClient", Client)
+    llm = GeminiLLM()
+    llm.api_key = "secret-test-key"
+    async def no_groq(prompt):
+        return "from groq"
+    monkeypatch.setattr(g.diff_intelligence, "_call_groq", no_groq)
+    assert asyncio.run(llm.generate("hi")) == "from groq"
+    assert "secret-test-key" not in seen["url"]
+    assert seen["headers"]["x-goog-api-key"] == "secret-test-key"
+
+
+def test_request_urls_are_not_logged():
+    import logging
+    import main  # noqa: F401  (sets up logging)
+    assert logging.getLogger("httpx").getEffectiveLevel() >= logging.WARNING
