@@ -7,6 +7,23 @@ All notable changes to Angizo, newest first. Each entry names the branch it came
 ### Changed
 - **Gemini is no longer called.** Planning and spoken reasoning use Groq (`openai/gpt-oss-120b`) only. `gemini-2.0-flash` is retired (404), and the newer models offered to the key were too slow for a voice assistant on 2026-12-11 (one "Say OK" each): `gemini-3.5-flash-lite` 7.5-21 s, `gemini-3.5-flash` 9 s then 503 "high demand", `gemini-3.8-flash` and `gemini-flash-latest` no answer within 40-60 s. Groq plans in 0.5-2 s. `GEMINI_API_KEY` and `GEMINI_MODEL` are gone from the config and the docs; one in `.env` is ignored. The module keeps its name, `tools/gemini_llm.py`, so imports stay put.
 
+## 2026-12-11: One-click setup plan and CONTEXT.md (branch `docs/setup-plan-and-context`)
+
+### Added
+- **`docs/ONE_CLICK_SETUP.md`**: why Angizo's backend runs on the user's computer (mic, speaker, git, code and memory are local; only the AI calls are cloud), three ways to make it installable, and the recommended one as six tasks with "done when" checks: keys in VS Code's SecretStorage, the extension starts the backend itself, one executable per OS built in CI, download on first run with a checksum, development mode kept, clean-machine tests.
+- **`CONTEXT.md`**: a project summary for the team's coding agents (Antigravity and others): what Angizo is, how the parts fit, where things are, the rules (protected `main`, changelog, tests, no keys, credit use, sandbox), current state and open work.
+- `HANDOVER.md` points to both.
+
+## 2026-12-11: Code search fixes from the first live test (branch `fix/code-search-live`)
+
+Found by asking two questions by voice in VS Code (sandbox `playground`, cursor in `charge()` in `payment.py`). "What does this function do?" was answered right from the editor in 0.5 s. "Where is the payment status checked?" was answered wrong: "only on line 10, nothing else checks it", although the search had found `get_payment_status` (line 15) first.
+
+### Fixed
+- **Two malformed tool calls in a row no longer end the search.** `gpt-oss-120b` sometimes sends a tool call Groq can't parse (400 `output_parse_failed`). After the second one in a row the agent stopped looking and answered from what it had. Now that round is lost, and it goes on with the rounds left.
+- **After a search, it reads the file before answering, even when the editor shows code.** The push to read first used to be skipped whenever the editor showed code. But if it searched, what's on screen wasn't the answer: here, `charge()` on screen led it to line 10. Answers taken from the editor alone (no search) still need no extra read.
+
+### Tests
+- `test_code_agent.py`: 34 passed (new: reads after a search with other code on screen; two malformed calls lose a round, not the question).
 ## 2026-12-11: API keys out of the log (branch `fix/keys-out-of-logs`)
 
 ### Fixed
