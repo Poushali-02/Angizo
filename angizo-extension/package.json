@@ -22,6 +22,10 @@
         "title": "Angizo: Run a Command…"
       },
       {
+        "command": "angizo.stopSpeaking",
+        "title": "Angizo: Stop Speaking"
+      },
+      {
         "command": "angizo.toggleMic",
         "title": "Angizo: Start/Stop Listening (Mic)"
       },
@@ -83,6 +87,16 @@
       }
     ],
     "keybindings": [
+      {
+        "command": "angizo.stopSpeaking",
+        "key": "ctrl+alt+s",
+        "mac": "ctrl+alt+s"
+      },
+      {
+        "command": "angizo.stopSpeaking",
+        "key": "escape",
+        "when": "angizo.speaking && !suggestWidgetVisible && !findWidgetVisible && !inQuickOpen && !inSnippetMode && !parameterHintsVisible && !renameInputVisible"
+      },
       {
         "command": "angizo.toggleMic",
         "key": "ctrl+alt+space",
