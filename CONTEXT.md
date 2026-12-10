@@ -74,7 +74,7 @@ Why the backend is local today: it needs the user's mic, speaker, git repository
 - Everything is on `main`; all tests pass.
 - Code questions: 81% correct on the 36-question evaluation, against 33% for the old retrieval. About 1 s when the answer is on screen, about 5–15 s when it has to search. The first live test found two bugs, fixed in PR #16.
 - Known flaky test: the extension e2e check "saving a file in VS Code is not reported as an outside change" failed once in CI and passed on the rerun.
-- Gemini is being removed (Groq only) on a separate branch, `fix/groq-only`. Until that lands, the configured Gemini model returns 404 and Angizo uses Groq.
+- Gemini is not used: all LLM work is on Groq (`openai/gpt-oss-120b`). A `GEMINI_API_KEY` in `.env` is ignored.
 - Only tested live on Windows. macOS and Linux haven't been run live.
 
 ## Open work, roughly in order

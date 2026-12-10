@@ -158,7 +158,7 @@ angizo/
 │   │   ├── ws.py                     # Main WebSocket server & OS sounddevice mic recorder
 │   │   └── rest.py                   # REST health endpoint
 │   ├── tools/
-│   │   ├── diff_intelligence.py       # Groq/Gemini LLM diff analysis & observer summaries
+│   │   ├── diff_intelligence.py       # Groq LLM diff analysis & observer summaries
 │   │   ├── git_tool.py                # GitPython wrapper
 │   │   ├── code_agent.py              # Answers code questions: a capped tool-calling loop
 │   │   ├── code_search.py             # Its tools: search_code, read_file, find_symbol
@@ -167,7 +167,7 @@ angizo/
 │   │   ├── sarvam_stt.py              # Sarvam AI STT integration
 │   │   ├── sarvam_tts.py              # Sarvam AI TTS filler audio
 │   │   ├── elevenlabs_tts.py          # ElevenLabs TTS primary voice
-│   │   └── gemini_llm.py              # Google Gemini LLM fallback
+│   │   └── gemini_llm.py              # Planner and spoken reasoning (Groq; old name kept)
 │   ├── config.py                     # Environment variable config
 │   ├── main.py                       # FastAPI application entry point
 │   ├── .env                          # API keys & server configuration
@@ -233,7 +233,6 @@ SPEKO_API_KEY=sk_live_...                      # Optional: Speko Router speaks a
 SARVAM_API_KEY=your_sarvam_api_key_here        # Required (STT & Fallback TTS)
 GROQ_API_KEY=your_groq_api_key_here            # Required (LLM Diff Intelligence & Copilot Summaries)
 ELEVENLABS_API_KEY=your_elevenlabs_api_key_here# Recommended (High Quality Voice Narration)
-GEMINI_API_KEY=your_gemini_api_key_here        # Optional Fallback
 GITHUB_PAT=your_github_token_here              # Optional (PR creation)
 
 # Engine Defaults
@@ -331,14 +330,14 @@ uv pip install -r requirements-dev.txt   # or: pip install -r requirements-dev.t
 python -m pytest
 ```
 
-The LLM (Groq/Gemini) and the voices (Sarvam/ElevenLabs) are replaced by fakes, and every git command runs in a throwaway repository. `ANGIZO_SKIP_DOTENV=1` is set by the tests so `backend/.env` is never read.
+The LLM (Groq) and the voices (Sarvam/ElevenLabs) are replaced by fakes, and every git command runs in a throwaway repository. `ANGIZO_SKIP_DOTENV=1` is set by the tests so `backend/.env` is never read.
 
 | File | What it proves |
 |---|---|
 | `tests/test_git_tool.py` | Status finds modified, staged and untracked files but never `.gitignore`d ones; a commit contains exactly the approved files, never files that appeared later; deletions, empty commits and repos without commits are handled |
 | `tests/test_agent_graph.py` | Read-only commands never ask; commit and push stop for confirmation and change nothing; "yes" commits the exact message and files that were read out; empty or broken LLM plans fall back to rules; unknown tools are skipped |
 | `tests/test_ws_api.py` | The WebSocket API end to end: Alt+Y commits, Alt+N cancels, a new command drops a pending commit, gibberish and null bytes are rejected, syntax/runtime/Copilot/new-file events are narrated, spoken yes/no match whole words ("look" is not "ok") |
-| `tests/test_tools.py` | `.env` files never reach the LLM; the code index refreshes; a rejected Gemini key is dropped; Sarvam caching, key rotation on 429, bulbul v3 → v2 fallback and the ElevenLabs fallback |
+| `tests/test_tools.py` | `.env` files never reach the LLM; the code index refreshes; Gemini is never called; Sarvam caching, key rotation on 429, bulbul v3 → v2 fallback and the ElevenLabs fallback |
 
 ### VS Code extension: end-to-end
 

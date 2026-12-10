@@ -49,30 +49,12 @@ def test_index_picks_up_new_files_after_it_expires(tmp_path, monkeypatch):
     assert "b.py" in asyncio.run(rag_engine.retrieve_context("bravo_unique_name", workspace_path=str(tmp_path)))
 
 
-# ── LLM: Gemini first, then Groq ─────────────────────────────────────────────
+# ── LLM: Groq only ───────────────────────────────────────────────────────────
 
-def test_rejected_gemini_key_is_dropped_and_groq_answers(monkeypatch, fake_llm):
-    calls = mock_httpx(monkeypatch, gemini_module, lambda req: httpx.Response(
-        401, json={"error": {"message": "API key not valid. Please pass a valid API key."}}))
-    llm = GeminiLLM()
-    llm.api_key = "bad-key"
-
-    first = asyncio.run(llm.generate("hello"))
-    second = asyncio.run(llm.generate("hello again"))
-
-    assert first == second == fake_llm.answer  # both answered by the (fake) Groq fallback
-    assert len(calls) == 1  # Gemini was not tried again after rejecting the key
-    assert llm.api_key == ""
-
-
-def test_gemini_answer_is_used_when_it_works(monkeypatch, fake_llm):
-    mock_httpx(monkeypatch, gemini_module, lambda req: httpx.Response(
-        200, json={"candidates": [{"content": {"parts": [{"text": "from gemini"}]}}]}))
-    llm = GeminiLLM()
-    llm.api_key = "good-key"
-
-    assert asyncio.run(llm.generate("hi")) == "from gemini"
-    assert fake_llm.prompts == []
+def test_the_llm_answers_through_groq_and_never_calls_gemini(monkeypatch, fake_llm):
+    calls = mock_httpx(monkeypatch, gemini_module, lambda req: httpx.Response(500))
+    assert asyncio.run(GeminiLLM().generate("hello")) == fake_llm.answer
+    assert calls == []
 
 
 def test_planner_prompt_requires_a_commit_tool_and_no_empty_plans(fake_llm):
@@ -517,13 +499,3 @@ def test_push_refuses_unsafe_branch_names_itself(git_repo):
 def test_guard_understands_ways_of_asking_to_pull(command, kept):
     plan = guard_plan(command, _plan("pull_from_remote"))
     assert ("pull_from_remote" in _tools(plan)) is kept
-
-
-def test_retired_gemini_model_is_dropped_too(monkeypatch, fake_llm):
-    calls = mock_httpx(monkeypatch, gemini_module, lambda req: httpx.Response(
-        404, json={"error": {"message": "This model models/gemini-2.0-flash is no longer available."}}))
-    llm = GeminiLLM()
-    llm.api_key = "some-key"
-    asyncio.run(llm.generate("a"))
-    asyncio.run(llm.generate("b"))
-    assert len(calls) == 1 and llm.api_key == ""
