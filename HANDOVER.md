@@ -2,6 +2,8 @@
 
 For teammates picking the project up. The README has every detail; this is the short path.
 
+Using a coding agent (Antigravity, Claude Code)? Give it `CONTEXT.md` first. The next big task, making Angizo installable without Python, is planned in `docs/ONE_CLICK_SETUP.md`.
+
 ## 1. Set up (about 10 minutes)
 
 You need Python 3.9+, Node 18+, VS Code 1.93+ and (recommended) [uv](https://docs.astral.sh/uv/).
