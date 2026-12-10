@@ -6,6 +6,7 @@ from agent.state import AgentState
 from tools.diff_intelligence import diff_intelligence
 from tools.gemini_llm import gemini_llm
 from tools.speech import prefetch_speech
+from tools import code_agent, editor_bridge
 
 logger = logging.getLogger("angizo.agent.reason")
 
@@ -19,7 +20,6 @@ async def reason_plan(state: AgentState) -> AgentState:
     ctx = state.get("context", {})
     git_status = ctx.get("git_status", {})
     diff_text = ctx.get("diff_text", "")
-    rag_context = ctx.get("rag_context", "")
 
     tool_calls = plan_data.get("tool_calls", [])
     confirmation_required = plan_data.get("requires_confirm", False)
@@ -82,8 +82,7 @@ async def reason_plan(state: AgentState) -> AgentState:
         confirmation_required = False
 
     else:
-        git_combined_info = f"Git Status: {git_status}\n\nWorking Tree Git Diff:\n{diff_text[:3000]}"
-        reasoning = await gemini_llm.generate_reasoning(transcript, rag_context=rag_context, git_info=git_combined_info)
+        reasoning = await _answer_about_code(state, transcript, tool_calls, git_status)
         confirmation_required = False
 
     logger.info(f"[Reason] Planned tools: {tool_names}, confirmation_required: {confirmation_required}, risk_band: {risk_band}")
@@ -95,6 +94,26 @@ async def reason_plan(state: AgentState) -> AgentState:
         "context": {**ctx, "risk_band": risk_band},
         "plan_data": plan_data
     }
+
+
+async def _answer_about_code(state: AgentState, transcript: str, tool_calls: list, git_status: dict) -> str:
+    """A question about the code: the code agent looks (search, read, definitions) and answers."""
+    root = git_status.get("repo_path") or ""
+    question = transcript
+    # The planner may have spelled out what "it" or "that error" meant: keep both
+    planned = next((tc.get("args", {}).get("query") for tc in tool_calls if tc.get("tool") == "ask_about_code"), "")
+    if planned and planned.strip().lower() != transcript.strip().lower():
+        question = f"{transcript} (that is: {planned})"
+    bridge = editor_bridge.bridges.get(state.get("session_id"))
+    result = await code_agent.answer(
+        question, root, diff_intelligence.chat,
+        editor=state.get("editor") or (bridge.context if bridge else None),
+        memory=state.get("memory", ""),
+        find_symbol=bridge.symbols if bridge else None,
+    )
+    looked = ", ".join(f"{s.action}({', '.join(f'{v}' for v in s.args.values())})" for s in result.steps) or "editor only"
+    logger.info(f"[Reason] Code answer in {result.seconds:.1f}s after {looked}")
+    return result.text
 
 
 def _speak_files(files: list) -> str:

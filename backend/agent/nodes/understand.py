@@ -26,7 +26,7 @@ async def understand_intent(state: AgentState) -> AgentState:
         logger.error(f"[Understand] Planning failed: {e}")
         plan_data = {
             "reasoning": f"Processed command: {transcript}",
-            "tool_calls": [{"tool": "query_codebase_rag", "args": {"query": transcript}}],
+            "tool_calls": [{"tool": "ask_about_code", "args": {"query": transcript}}],
             "requires_confirm": False,
             "risk_band": "safe"
         }

@@ -149,6 +149,9 @@ class FakeLLM:
         self.review = "The login function now retries three times before failing."
         self.answer = "This project uses FastAPI and a VS Code extension."
         self.copilot_sentence = "Adds a charge function that validates the amount and calls the payment gateway"
+        self.code_answer = "This project uses FastAPI and a VS Code extension."
+        self.tool_script: list = []   # e.g. [[("search_code", {"text": "charge"})], [("read_file", {...})]]
+        self.chats: list = []
 
     async def __call__(self, prompt: str) -> str:
         self.prompts.append(prompt)
@@ -170,6 +173,16 @@ class FakeLLM:
             return "TypeError on line 1 of app.js. The code reads a property of null."
         return self.answer
 
+    async def chat(self, messages, tools=None, tool_choice="auto"):
+        """The code agent's tool-calling chat: plays `tool_script` (one list of calls per round), then answers."""
+        self.chats.append({"messages": [dict(m) for m in messages], "tools": bool(tools)})
+        if tools and self.tool_script:
+            calls = self.tool_script.pop(0)
+            return {"content": "", "tool_calls": [
+                {"id": f"call{i}", "type": "function",
+                 "function": {"name": name, "arguments": json.dumps(args)}} for i, (name, args) in enumerate(calls)]}
+        return {"content": self.code_answer}
+
 
 def _keyword_plan(command: str) -> dict:
     if "commit" in command and "push" in command:
@@ -185,7 +198,7 @@ def _keyword_plan(command: str) -> dict:
     elif "diff" in command or "review" in command:
         calls = ["get_git_diff"]
     else:
-        calls = ["query_codebase_rag"]
+        calls = ["ask_about_code"]
     return {
         "reasoning": "test plan",
         "tool_calls": [{"tool": c, "args": {}} for c in calls],
@@ -198,6 +211,7 @@ def _keyword_plan(command: str) -> dict:
 def fake_llm(monkeypatch):
     llm = FakeLLM()
     monkeypatch.setattr(diff_intelligence, "_call_groq", llm)
+    monkeypatch.setattr(diff_intelligence, "chat", llm.chat)
     monkeypatch.setattr(gemini_llm, "api_key", "")  # plan through the (fake) Groq path
     return llm
 

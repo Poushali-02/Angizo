@@ -39,7 +39,7 @@ async def execute_action(state: AgentState) -> AgentState:
             break
 
     # Read-only status/diff tools do not mutate state and are treated as skipped execution
-    is_read_only = all(tc.get("tool") in ["get_git_status", "get_git_diff", "query_codebase_rag"] for tc in tool_calls)
+    is_read_only = all(tc.get("tool") in ["get_git_status", "get_git_diff", "ask_about_code"] for tc in tool_calls)
     if is_read_only and overall_status == "success":
         overall_status = "skipped"
 

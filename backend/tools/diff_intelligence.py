@@ -30,6 +30,9 @@ class DiffIntelligence:
         self.model = config.GROQ_MODEL if hasattr(config, "GROQ_MODEL") else "openai/gpt-oss-120b"
         # Used at once when the main model is rate-limited (each Groq model has its own free limit)
         self.fallback_model = getattr(config, "GROQ_FALLBACK_MODEL", "openai/gpt-oss-20b")
+        # Patient: on a rate limit, wait for the main model instead of asking the smaller one.
+        # The evaluation sets it, so every answer comes from the same model; a voice reply doesn't.
+        self.patient = False
         # Persistent HTTP client — reused across requests to avoid TCP/TLS handshake overhead
         self._client: httpx.AsyncClient | None = None
         # The last 500 calls: model, HTTP status, seconds, tokens, whether it was a fallback.
@@ -52,9 +55,18 @@ class DiffIntelligence:
         return self._client
 
     async def _call_groq(self, prompt: str) -> str:
-        """Internal helper to query Groq API (OpenAI-compatible) with persistent connection."""
+        """One prompt, one answer (text), from Groq (OpenAI-compatible)."""
+        message = await self.chat([{"role": "user", "content": prompt}])
+        return ((message or {}).get("content") or "").strip()
+
+    async def chat(self, messages: list, tools: list = None, tool_choice: str = "auto") -> dict:
+        """
+        A chat turn with Groq: returns the assistant message ({"content": ..., "tool_calls": [...]}),
+        {"error": "tool_use_failed"} when the model tried to call a tool it may not call now, or
+        {} on any other failure. `tools` are OpenAI-style function definitions.
+        """
         if not self.api_key:
-            return ""
+            return {}
 
         headers = {
             "Authorization": f"Bearer {self.api_key}",
@@ -64,24 +76,41 @@ class DiffIntelligence:
         # ask the fallback model at once (it has its own limit); without one, wait as long as
         # Groq says (capped) and ask again. Either way there is exactly one retry.
         fallback = self.fallback_model if self.fallback_model and self.fallback_model != self.model else ""
-        plan = [(self.model, 0.0), (fallback, 0.0)] if fallback else [(self.model, 0.0), (self.model, None)]
+        if self.patient:
+            plan = [(self.model, 0.0)] + [(self.model, None)] * 4
+        else:
+            plan = [(self.model, 0.0), (fallback, 0.0)] if fallback else [(self.model, 0.0), (self.model, None)]
+        network_retried = False
         try:
             client = self._get_client()
-            for attempt, (model, wait) in enumerate(plan):
+            attempt = 0
+            while attempt < len(plan):
+                model, wait = plan[attempt]
                 if wait is None:  # same model again: wait for the limit first
-                    wait = _retry_after_seconds(res.headers)
+                    wait = _retry_after_seconds(res.headers, cap=65.0 if self.patient else MAX_RATE_LIMIT_WAIT_S)
                     logger.warning(f"[Groq] Rate limited; retrying {model} in {wait:.1f}s")
                     await asyncio.sleep(wait)
                 payload = {
                     "model": model,
-                    "messages": [{"role": "user", "content": prompt}],
+                    "messages": messages,
                     "temperature": 0.0,
                 }
+                if tools:
+                    payload["tools"] = tools
+                    payload["tool_choice"] = tool_choice
                 if "gpt-oss" in model:
                     # Short spoken answers need little reasoning: about half the tokens and latency
                     payload["reasoning_effort"] = "low"
                 started = time.perf_counter()
-                res = await client.post(self.endpoint, json=payload, headers=headers)
+                try:
+                    res = await client.post(self.endpoint, json=payload, headers=headers)
+                except httpx.TransportError as e:
+                    if network_retried:
+                        raise
+                    network_retried = True  # a dropped connection: one more try, a second later
+                    logger.warning(f"[Groq] Connection failed ({e!r}); trying again")
+                    await asyncio.sleep(1.0)
+                    continue
                 usage = res.json().get("usage", {}) if res.status_code == 200 else {}
                 self.calls.append({
                     "model": model,
@@ -89,20 +118,26 @@ class DiffIntelligence:
                     "seconds": round(time.perf_counter() - started, 3),
                     "prompt_tokens": usage.get("prompt_tokens", 0),
                     "completion_tokens": usage.get("completion_tokens", 0),
-                    "fallback": attempt > 0,
+                    "fallback": model != self.model,
                 })
                 if res.status_code == 200:
                     choices = res.json().get("choices", [])
-                    return choices[0].get("message", {}).get("content", "").strip() if choices else ""
-                if res.status_code == 429 and attempt == 0:
-                    if fallback:
+                    return choices[0].get("message", {}) if choices else {}
+                if res.status_code == 429:
+                    logger.warning(f"[Groq] 429 from {model}: {res.text[:300]}")
+                if res.status_code == 429 and attempt < len(plan) - 1:
+                    if fallback and not self.patient and attempt == 0:
                         logger.warning(f"[Groq] {model} rate limited; asking {fallback} instead")
+                    attempt += 1
                     continue
+                if res.status_code == 400 and ("tool_use_failed" in res.text or "output_parse_failed" in res.text):
+                    # The model's tool call came out malformed: the caller may simply ask again
+                    return {"error": "tool_use_failed" if "tool_use_failed" in res.text else "output_parse_failed"}
                 logger.warning(f"[Groq] API error {res.status_code} from {model}: {res.text[:300]}")
                 break
         except Exception as e:
             logger.error(f"[Groq] Exception during API call: {e}")
-        return ""
+        return {}
 
     async def classify_intent(self, transcript: str) -> str:
         """
@@ -440,7 +475,7 @@ def _fallback_commit_message(diff_text: str) -> str:
 MAX_RATE_LIMIT_WAIT_S = 8.0
 
 
-def _retry_after_seconds(headers) -> float:
+def _retry_after_seconds(headers, cap: float = None) -> float:
     """
     Seconds to wait after a 429, from Groq's headers: retry-after ("3") or
     x-ratelimit-reset-tokens ("2.19s", "1m3.5s"). Capped, so a voice reply never stalls long.
@@ -452,7 +487,7 @@ def _retry_after_seconds(headers) -> float:
     except ValueError:
         for amount, unit in re.findall(r"([0-9.]+)(ms|m|s|h)", raw):
             seconds += float(amount) * {"ms": 0.001, "s": 1, "m": 60, "h": 3600}[unit]
-    return max(0.0, min(seconds, MAX_RATE_LIMIT_WAIT_S))
+    return max(0.0, min(seconds, MAX_RATE_LIMIT_WAIT_S if cap is None else cap))
 
 
 diff_intelligence = DiffIntelligence()

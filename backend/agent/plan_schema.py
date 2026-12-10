@@ -25,7 +25,7 @@ ToolName = Literal[
     "commit_changes",
     "push_to_remote",
     "pull_from_remote",
-    "query_codebase_rag",
+    "ask_about_code",
 ]
 
 # The only arguments each tool accepts
@@ -35,7 +35,7 @@ ALLOWED_ARGS: dict[str, set[str]] = {
     "commit_changes": {"message"},
     "push_to_remote": {"branch"},
     "pull_from_remote": {"branch"},
-    "query_codebase_rag": {"query"},
+    "ask_about_code": {"query"},
 }
 
 # A plain branch name: letters, digits, . _ / -, not starting with "-" or ".", no "..", no ":" or "+"

@@ -1,7 +1,11 @@
 """
 backend/tools/rag_engine.py
 
-Codebase RAG (Retrieval Augmented Generation) Engine:
+NOT USED BY ANGIZO ANY MORE: kept only as the baseline of backend/evals/code_search_eval.py.
+Questions about the code are answered by tools/code_agent.py, which searches and reads what it
+needs (tools/code_search.py) instead of retrieving chunks by shared words up front.
+
+The old word-overlap retrieval:
 - Recursively scans active workspace code files (.py, .ts, .js, .md, etc.)
 - Chunks code files into semantic blocks with file path metadata
 - Computes relevant code snippets using similarity matching

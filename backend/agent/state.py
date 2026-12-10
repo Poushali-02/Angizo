@@ -14,6 +14,9 @@ class AgentState(TypedDict, total=False):
     transcript: str
     # What was said and noticed before in this project, oldest first (tools/memory.py)
     memory: str
+    # What the editor shows (tools/editor_bridge.py), and the session it came from
+    editor: dict
+    session_id: int
 
     # [context] git status, diff and code-search snippets; [reason] adds risk_band
     context: dict

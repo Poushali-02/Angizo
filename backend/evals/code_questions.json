@@ -1,0 +1,43 @@
+{
+  "about": "Questions about Angizo's own code (commit de049c7), with what a right answer must contain. 'files': the answer is in one of these (the approach found it if one of them reached the answering model). 'mention': every group must match, a group matches if the answer contains any of its strings (case-insensitive). 'editor': the editor state sent with the question (around/selection are filled in from the file).",
+  "questions": [
+    {"id": "where-1", "kind": "where", "q": "Where is the wake phrase matched in a sentence?", "files": ["backend/tools/wake.py"], "mention": [["match_wake", "wake.py"]]},
+    {"id": "where-2", "kind": "where", "q": "Which file decides whether the backend or the panel speaks?", "files": ["backend/api/voice_router.py"], "mention": [["voice_router", "voice router", "negotiate"]]},
+    {"id": "where-3", "kind": "where", "q": "Where are commit messages drafted?", "files": ["backend/tools/diff_intelligence.py"], "mention": [["draft_commit_message", "diff_intelligence", "diff intelligence"]]},
+    {"id": "where-4", "kind": "where", "q": "Where does Angizo store its memory?", "files": ["backend/tools/memory.py"], "mention": [["memory.db", "memory.py", "sqlite"]]},
+    {"id": "where-5", "kind": "where", "q": "Which file draws the floating cat window?", "files": ["angizo-extension/overlay/cat_overlay.py"], "mention": [["cat_overlay", "cat overlay"]]},
+    {"id": "where-6", "kind": "where", "q": "Where does the extension notice files changed outside the editor?", "files": ["angizo-extension/src/observer/outside-edits.ts"], "mention": [["outside-edits", "outside edits", "outsideedits"]]},
+    {"id": "where-7", "kind": "where", "q": "Where is git push implemented?", "files": ["backend/tools/git_tool.py"], "mention": [["git_tool", "git tool"]]},
+    {"id": "where-8", "kind": "where", "q": "Where is the microphone device chosen?", "files": ["backend/tools/vad.py"], "mention": [["pick_input_device", "vad.py"]]},
+    {"id": "where-9", "kind": "where", "q": "Where does the extension send the hello message to the backend?", "files": ["angizo-extension/src/ws-client.ts", "angizo-extension/src/voice-mode.ts"], "mention": [["ws-client", "ws client", "voice-mode", "voice mode", "sethello"]]},
+    {"id": "where-10", "kind": "where", "q": "Which function checks whether a typed command is gibberish?", "files": ["backend/api/ws.py"], "mention": [["is_gibberish"]]},
+    {"id": "where-11", "kind": "where", "q": "Where is the greeting text built?", "files": ["backend/api/handsfree.py"], "mention": [["build_greeting", "handsfree"]]},
+    {"id": "where-12", "kind": "where", "q": "Where is the acknowledgement phrase for a command chosen?", "files": ["backend/tools/speech.py"], "mention": [["ack_phrase", "speech.py"]]},
+
+    {"id": "how-1", "kind": "behaviour", "q": "How long does Angizo wait after an answer for the next thing in a conversation?", "files": ["backend/api/handsfree.py"], "mention": [["8 second", "eight second", "8.0 second", "8 s"]]},
+    {"id": "how-2", "kind": "behaviour", "q": "How many times does Angizo retry a rejected push?", "files": ["backend/agent/nodes/recover.py"], "mention": [["once", "one time", "1 time", "one retry", "a single", "max recovery attempts"]]},
+    {"id": "how-3", "kind": "behaviour", "q": "How long are memory lines kept?", "files": ["backend/tools/memory.py"], "mention": [["30 day", "thirty day"]]},
+    {"id": "how-4", "kind": "behaviour", "q": "How often does the tick sound play while a command is running?", "files": ["backend/api/voice_router.py"], "mention": [["1.8 second", "1.8 s", "every 1.8"]]},
+    {"id": "how-5", "kind": "behaviour", "q": "How long does the extension wait for hello_ack before giving up?", "files": ["angizo-extension/src/voice-mode.ts"], "mention": [["3 s", "3s", "3000", "three", "3 second"]]},
+    {"id": "how-6", "kind": "behaviour", "q": "How many characters must one insertion have to count as AI-written?", "files": ["angizo-extension/src/observer/copilot-watcher.ts"], "mention": [["10 char", "ten char", "10 or more", "at least 10"]]},
+    {"id": "how-7", "kind": "behaviour", "q": "How long does the outside-edit watcher wait for quiet before it reports?", "files": ["angizo-extension/src/observer/outside-edits.ts"], "mention": [["2.5", "2500", "two and a half"]]},
+    {"id": "how-8", "kind": "behaviour", "q": "How many messages does the panel keep queued before it is ready?", "files": ["angizo-extension/src/angizo-view.ts"], "mention": [["100", "hundred"]]},
+    {"id": "how-9", "kind": "behaviour", "q": "Which wake engine is used by default?", "files": ["backend/tools/wake.py"], "mention": [["speko"]]},
+    {"id": "how-10", "kind": "behaviour", "q": "How much audio from before speech starts is kept, so that Hey is not cut off?", "files": ["backend/api/handsfree.py"], "mention": [["0.5", "half", "five block", "5 block", "500"]]},
+    {"id": "how-11", "kind": "behaviour", "q": "What does Angizo do when a push is rejected because the remote is ahead?", "files": ["backend/agent/nodes/recover.py"], "mention": [["pull"]]},
+    {"id": "how-12", "kind": "behaviour", "q": "How long does the cat show the error state by default?", "files": ["angizo-extension/src/cat-mood.ts"], "mention": [["1.6", "1600"]]},
+    {"id": "how-13", "kind": "behaviour", "q": "How often is the waiting Speko stream reconnected in hands-free mode?", "files": ["backend/api/handsfree.py"], "mention": [["30 second", "thirty second", "30 s"]]},
+    {"id": "how-14", "kind": "behaviour", "q": "Which Groq model does Angizo use by default?", "files": ["backend/config.py", "backend/tools/gemini_llm.py"], "mention": [["gpt-oss-120b", "gpt oss 120b", "gpt-oss 120b"]]},
+
+    {"id": "editor-1", "kind": "editor", "q": "What does this function do?", "editor": {"file": "backend/tools/wake.py", "line": 60, "symbol": "match_wake"}, "files": ["backend/tools/wake.py"], "mention": [["angizo", "wake", "name"]]},
+    {"id": "editor-2", "kind": "editor", "q": "What does this method decide?", "editor": {"file": "backend/api/voice_router.py", "line": 72, "symbol": "VoiceRouter.negotiate"}, "files": ["backend/api/voice_router.py"], "mention": [["backend"], ["panel"]]},
+    {"id": "editor-3", "kind": "editor", "q": "What does this function do?", "editor": {"file": "backend/tools/memory.py", "line": 131, "symbol": "Memory.forget"}, "files": ["backend/tools/memory.py"], "mention": [["delete", "forget", "remov", "eras"]]},
+    {"id": "editor-4", "kind": "editor", "q": "Explain this function.", "editor": {"file": "angizo-extension/src/observer/outside-edits.ts", "line": 40, "symbol": "lineChanges"}, "files": ["angizo-extension/src/observer/outside-edits.ts"], "mention": [["line"], ["added", "new"], ["removed", "gone", "missing"]]},
+    {"id": "editor-5", "kind": "editor", "q": "What does this return?", "editor": {"file": "backend/api/handsfree.py", "line": 385, "symbol": "build_greeting"}, "files": ["backend/api/handsfree.py"], "mention": [["greeting", "good morning", "good evening", "hello"]]},
+    {"id": "editor-6", "kind": "editor", "q": "In what order does this check the states?", "editor": {"file": "angizo-extension/src/cat-mood.ts", "line": 106, "symbol": "CatMood.compute"}, "files": ["angizo-extension/src/cat-mood.ts"], "mention": [["error"], ["listening"], ["speaking"]]},
+    {"id": "editor-7", "kind": "editor", "q": "Why is this line red?", "editor": {"file": "backend/tools/speech.py", "line": 43, "symbol": "ack_phrase", "diagnostics": [{"line": 43, "severity": "error", "message": "\"ACK_PHRASE\" is not defined"}]}, "files": ["backend/tools/speech.py"], "mention": [["ack_phrase", "not defined", "undefined", "misspel", "typo", "ack_phrases"]]},
+    {"id": "editor-8", "kind": "editor", "q": "What does the selected code do?", "editor": {"file": "backend/tools/voice_out.py", "line": 47, "symbol": "decode_wav", "select": [47, 64]}, "files": ["backend/tools/voice_out.py"], "mention": [["wav"]]},
+    {"id": "editor-9", "kind": "editor", "q": "When does this return true?", "editor": {"file": "backend/agent/nodes/recover.py", "line": 23, "symbol": "can_recover"}, "files": ["backend/agent/nodes/recover.py"], "mention": [["push", "remote", "ahead"], ["fail", "reject"]]},
+    {"id": "editor-10", "kind": "editor", "q": "What happens if the backend never answers this?", "editor": {"file": "angizo-extension/src/voice-mode.ts", "line": 88, "symbol": "VoiceAgreement.waitForAck"}, "files": ["angizo-extension/src/voice-mode.ts"], "mention": [["panel"]]}
+  ]
+}

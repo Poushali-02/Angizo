@@ -57,7 +57,7 @@ ATOMIC_TOOLS = [
         "mutating": True
     },
     {
-        "name": "query_codebase_rag",
+        "name": "ask_about_code",
         "description": "Query local workspace codebase files and return relevant code snippets to answer user questions.",
         "parameters": {
             "query": "Search query or question string"
@@ -98,7 +98,7 @@ async def execute_tool_call(tool_name: str, args: dict = None, context: dict = N
             branch = args.get("branch") or context.get("git_status", {}).get("branch", "main")
             return await asyncio.to_thread(git_pull_tool, branch)
 
-        elif tool_name == "query_codebase_rag":
+        elif tool_name == "ask_about_code":
             return {"status": "success", "rag_retrieved": True}
 
         else:

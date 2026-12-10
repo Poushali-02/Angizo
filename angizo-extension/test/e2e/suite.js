@@ -61,6 +61,23 @@ exports.run = async function run() {
     assert.strictEqual(path.resolve(msg.workspace_path), path.resolve(root.fsPath));
   });
 
+  await check("the editor's state goes to the backend: file, line, code around the cursor", async () => {
+    const doc = await vscode.workspace.openTextDocument(file("sample.ts"));
+    const editor = await vscode.window.showTextDocument(doc);
+    editor.selection = new vscode.Selection(0, 6, 0, 6);
+    const msg = await waitFor("editor_context for sample.ts", (m) => m.type === "editor_context" && m.file === "sample.ts"
+      && m.line === 1, 10000);
+    assert.ok(msg.around.startsWith("1: const ok = 1;"), msg.around);
+    assert.strictEqual(msg.language, "typescript");
+    assert.deepStrictEqual(msg.can, ["symbols"]);
+  });
+
+  await check("it answers the backend's symbol lookups from VS Code's language servers", async () => {
+    const msg = await waitFor("editor_response", (m) => m.type === "editor_response" && m.id === 1, 10000);
+    assert.ok(Array.isArray(msg.result), JSON.stringify(msg.result));
+    console.log("[e2e] symbols for 'ok': " + JSON.stringify(msg.result));
+  });
+
   await check("the forget-memory command is there", async () => {
     const commands = await vscode.commands.getCommands(true);
     assert.ok(commands.includes("angizo.forgetMemory"));
