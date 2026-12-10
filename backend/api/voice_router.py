@@ -23,7 +23,10 @@ While the backend speaks, everything sent goes through VoiceRouter.send_json:
   - the beeps are played here: mic on and off (from mic_status), and a tick every 1.8 s
     while a command is being worked on (from its ack until the answer);
   - "speech_status" messages say when Angizo starts and stops talking (the floating cat and
-    hands-free use them).
+    hands-free use them);
+  - Stop (stop_speech) stops the whole reply: a reply is spoken in two parts (its first
+    sentence, then "rest_of_reply"), and a rest that arrives after Stop isn't played. The
+    next thing Angizo says on its own (an ack, an answer, a notice) is played as usual.
 While the panel speaks, messages pass through unchanged.
 """
 
@@ -53,6 +56,8 @@ class VoiceRouter:
         self._streams: set[str] = set()
         self._mic_on = False
         self._ticker: Optional[asyncio.Task] = None
+        self._hushed = False       # Stop was pressed: the rest of the current reply isn't played
+        self._dropped: set[str] = set()  # streams of that rest, whose chunks are thrown away
 
     def __getattr__(self, name):
         return getattr(self._ws, name)  # receive_text, accept, client, ...
@@ -110,6 +115,10 @@ class VoiceRouter:
 
         if kind == "audio_chunk":
             sid = msg.get("stream", "")
+            if sid in self._dropped:
+                if msg.get("done"):
+                    self._dropped.discard(sid)
+                return None
             if sid not in self._streams:
                 return msg  # a stream that started before the backend became the voice
             if msg.get("pcm_base64"):
@@ -121,6 +130,14 @@ class VoiceRouter:
 
         out = dict(msg)
         sid = msg.get("audio_stream")
+        if msg.get("rest_of_reply") and self._hushed:
+            # The rest of a reply that was stopped: its text still goes to VS Code, unheard
+            if sid:
+                self._dropped.add(sid)
+            out["audio_stream"], out["audio_base64"] = "", ""
+            return out
+        if sid or msg.get("audio_base64") or kind == "ack":
+            self._hushed = False  # something new to say
         if sid:
             sp.open_stream(sid)
             self._streams.add(sid)
@@ -132,6 +149,8 @@ class VoiceRouter:
             sp.stop()
         elif kind == "mic_status":
             state = msg.get("state")
+            if state == "recording":
+                self._hushed = False
             if state == "recording" and not self._mic_on:
                 sp.earcon("mic_on")
             elif state in ("transcribing", "idle") and self._mic_on:
@@ -146,7 +165,9 @@ class VoiceRouter:
     # ── Messages from VS Code about the voice (they only matter while the backend speaks) ──
 
     def stop_speech(self):
+        """Stop talking now, including the rest of the reply still to come."""
         if self.local and self.speaker is not None:
+            self._hushed = True
             self.speaker.stop()
 
     def earcon(self, name: str):
