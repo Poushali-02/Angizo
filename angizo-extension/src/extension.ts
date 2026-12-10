@@ -25,6 +25,7 @@ import { ObserverHud } from "./observer/observer-hud";
 import { CatOverlay, findPython } from "./cat-overlay";
 import { CatMood } from "./cat-mood";
 import { PROTOCOL, VoiceAgreement, VoiceMode } from "./voice-mode";
+import { EditorContext } from "./editor-context";
 
 let view: AngizoView | undefined;
 let wsClient: AngizoWsClient | undefined;
@@ -205,6 +206,9 @@ export function activate(context: vscode.ExtensionContext): AngizoApi {
     }
     return deliver(message);
   });
+  // What the editor shows goes to the backend, so questions about "this function" or "this
+  // error" are answered from the screen; it also answers the backend's symbol lookups.
+  context.subscriptions.push(new EditorContext(wsClient));
   context.subscriptions.push(
     new vscode.Disposable(() => voice.dispose()),
     vscode.workspace.onDidChangeConfiguration((e) => {

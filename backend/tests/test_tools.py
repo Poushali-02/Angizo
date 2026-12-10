@@ -210,7 +210,7 @@ def _tools(plan):
     ("don't commit anything, just show me the diff", ["get_git_diff", "commit_changes"], ["get_git_diff"]),
     ("what would happen if I committed now?", ["commit_changes"], ["get_git_status", "get_git_diff"]),
     ("is it safe to push right now?", ["push_to_remote"], ["get_git_status", "get_git_diff"]),
-    ("what does charge do", ["query_codebase_rag"], ["query_codebase_rag"]),
+    ("what does charge do", ["ask_about_code"], ["ask_about_code"]),
 ])
 def test_guard_keeps_only_requested_actions(command, proposed, allowed):
     assert _tools(guard_plan(command, _plan(*proposed))) == allowed
@@ -224,7 +224,7 @@ def test_guard_keeps_only_requested_actions(command, proposed, allowed):
     ("don't commit anything, just show me the diff", ["get_git_status", "get_git_diff"]),
     ("what would happen if I committed now?", ["get_git_status", "get_git_diff"]),
     ("what is my status", ["get_git_status", "get_git_diff"]),
-    ("what does the charge function do", ["query_codebase_rag"]),
+    ("what does the charge function do", ["ask_about_code"]),
 ])
 def test_rule_fallback_planner(command, expected):
     assert _tools(guard_plan(command, _Planner._rule_plan(command))) == expected
@@ -326,7 +326,7 @@ def test_anything_else_goes_to_the_llm(command):
 ])
 def test_code_questions_go_straight_to_code_search(command):
     plan = fast_plan(command)
-    assert [c["tool"] for c in plan["tool_calls"]] == ["query_codebase_rag"]
+    assert [c["tool"] for c in plan["tool_calls"]] == ["ask_about_code"]
     assert plan["tool_calls"][0]["args"]["query"] == command
 
 

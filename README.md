@@ -143,7 +143,10 @@ angizo/
 │   ├── tools/
 │   │   ├── diff_intelligence.py       # Groq/Gemini LLM diff analysis & observer summaries
 │   │   ├── git_tool.py                # GitPython wrapper
-│   │   ├── rag_engine.py              # Codebase vector/text search
+│   │   ├── code_agent.py              # Answers code questions: a capped tool-calling loop
+│   │   ├── code_search.py             # Its tools: search_code, read_file, find_symbol
+│   │   ├── editor_bridge.py           # What the editor shows; asks VS Code's language servers
+│   │   ├── rag_engine.py              # Old word-overlap retrieval, kept as the evaluation baseline
 │   │   ├── sarvam_stt.py              # Sarvam AI STT integration
 │   │   ├── sarvam_tts.py              # Sarvam AI TTS filler audio
 │   │   ├── elevenlabs_tts.py          # ElevenLabs TTS primary voice
@@ -273,6 +276,25 @@ npm run compile
 3. The floating cat appears in the bottom-right corner (on Windows), and an Angizo item in the status bar. Press **`Ctrl+Alt+Space`** and speak; Angizo answers through your speakers. **`Ctrl+Alt+P`** shows or hides its panel in the right sidebar.
 
 ---
+
+## 🔎 Questions about the code
+
+"Where is git push implemented?", "what does this function do?", "why is this line red?" are answered by a small agent (`backend/tools/code_agent.py`) that looks the way a developer would, instead of retrieving chunks up front:
+
+- **It sees the editor first** (`angizo-extension/src/editor-context.ts`): the open file, the cursor and about 12 lines around it, the selection and the errors. The function around the cursor is asked of VS Code's language server only when a question comes (asking on every keystroke delayed TypeScript's own error reports). A `.env` file is named, never shown.
+- **It has three read-only tools** (`backend/tools/code_search.py`): `search_code` (up to 5 guesses at once, `git grep`, code before tests, config and docs, the most relevant files first: a file named after a guess, defining it, or matching several guesses), `read_file` (at most 120 lines) and `find_symbol` (VS Code's language servers, or definition patterns).
+- **It is capped**: at most 4 rounds and 15 s of working time (waiting for Groq's rate limit doesn't count), then it must answer in two spoken sentences. It is pushed once to look again if it gives up after one search, or to open the file if it answered from search lines alone.
+
+**Evaluation** (`backend/evals/code_search_eval.py`, 36 questions about Angizo's own code at a fixed commit, each with an answer key; the old retrieval and the agent on the same model):
+
+| Questions | n | Right file found: old → agent | Correct: old → agent |
+|---|---|---|---|
+| all | 36 | 22% → **89%** | 33% → **81%** |
+| editor ("what does this do?") | 10 | 0% → **100%** | 0% → **100%** |
+| where ("where is X?") | 12 | 8% → **92%** | 58% → **83%** |
+| behaviour ("how long does it wait?") | 14 | 50% → **79%** | 36% → **64%** |
+
+The price is time and tokens: the agent made 3 LLM calls per answer on average (old: 1) and used about 2,750 tokens (old: 750); the median answer took 16 s in the evaluation, which includes waiting out Groq's free-tier limit of 8,000 tokens a minute. Full report: [reports/code_search_eval.md](reports/code_search_eval.md). A full run uses about 125,000 of the free tier's 200,000 tokens a day: run it by group (`--only editor|where|behaviour`), never on a demo day.
 
 ## 🎬 Demo, measurements and changelog
 

@@ -2,6 +2,39 @@
 
 All notable changes to Angizo, newest first. Each entry names the branch it came from; all are merged into `main` through pull requests.
 
+## 2026-12-10: Agentic code search, with the editor's context (branch `feat/agentic-code-search`, extension 0.5.0)
+
+### Changed
+- **Code questions are answered by an agent that looks, not by word-overlap retrieval.** `backend/tools/code_agent.py` runs a capped tool-calling loop on Groq: `search_code`, `read_file` and `find_symbol` (`backend/tools/code_search.py`), at most 4 rounds and 15 s of working time, then two spoken sentences. `query_codebase_rag` is now `ask_about_code`; `rag_engine.py` stays only as the evaluation's baseline.
+- **It sees the editor** (`angizo-extension/src/editor-context.ts`, `backend/tools/editor_bridge.py`): the open file, cursor, lines around it, selection and errors, sent as they change; definitions and the function around the cursor come from VS Code's language servers when a question is asked.
+
+### Evaluation
+`backend/evals/code_search_eval.py`: 36 questions about Angizo's own code at commit `de049c7`, each with the file that holds the answer and words the answer must contain; the old retrieval and the agent on the same model (`gpt-oss-120b`, waiting out rate limits instead of falling back).
+
+| | Right file found: old → agent | Correct: old → agent |
+|---|---|---|
+| all 36 | 22% → **89%** | 33% → **81%** |
+| editor (10) | 0% → 100% | 0% → 100% |
+| where (12) | 8% → 92% | 58% → 83% |
+| behaviour (14) | 50% → 79% | 36% → 64% |
+
+The agent averages 3 LLM calls and about 2,750 tokens per answer (old: 1 and 750); median 16 s in the evaluation, including waits for Groq's per-minute limit.
+
+How it got there, honestly:
+- Runs on 2026-12-03 and 12-04 were invalid: the network dropped (DNS failures) and then Groq's free tier refused everything after its **200,000 tokens a day** for the model ran out. The evaluation now waits for the network, stops when Groq returns nothing twice in a row, and reports tokens per answer.
+- The first clean "where" run (2026-12-10) scored 50% correct, below the old system's 58%: the 15 s time limit counted rate-limit waits, so the agent answered after one search; results were ordered partly alphabetically, so the right file fell off the list; and it answered from search lines without opening a file. After fixing those three (waits don't count; files ranked by relevance; one push to read first), the same 12 questions scored 83%.
+- The editor group ran before those three fixes (they don't affect answers taken from the editor); the where and behaviour groups ran after.
+
+### Fixed
+- **Typing no longer delays TypeScript's error reports.** The first version asked the language server for the function around the cursor after every change; in the end-to-end test that held back the syntax-error report for over 60 s. It is now asked only when a question comes.
+
+### Tests
+- Backend: all pass, including 32 in `test_code_agent.py` (search, reading, secrets never read, the loop and its limits, the push to look again or read first, rate-limit waits not counted, relevance ranking, the editor bridge and asking for the context only on a question).
+- End-to-end (VS Code): 26 passed (new: the editor's state goes to the backend without the symbol; symbol lookups; the context with the symbol when asked). In the test the TypeScript server hadn't loaded yet, so the symbol answers were empty: those checks cover the wiring, not the language server's answers.
+
+### Not checked yet
+- A code question asked by voice in a real VS Code window.
+
 ## 2026-12-10: Handover guide (branch `docs/handover`)
 
 ### Added

@@ -1,0 +1,1879 @@
+{
+  "repo_commit": "de049c7",
+  "rows": [
+    {
+      "id": "editor-1",
+      "kind": "editor",
+      "question": "What does this function do?",
+      "baseline": {
+        "answer": "The charge function creates a payment request, validates the amount and card details, sends the charge to the payment gateway, and returns the transaction result or error.",
+        "files": [
+          "backend/evals/measure.py",
+          "backend/tests/test_tools.py",
+          "backend/tests_live/test_live_llm.py"
+        ],
+        "seconds": 7.802824100002908,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 775,
+        "found": false,
+        "correct": false
+      },
+      "agent": {
+        "answer": "The match wake function checks a transcript for a wake\u2011word addressed to Angizo; if the transcript starts (after up to two lead words) with something that sounds like \u201cAngizo\u201d, it returns the remaining words after the name, otherwise it returns None. (in backend/tools/wake.py, lines 56\u201172)",
+        "files": [
+          "backend/tools/wake.py"
+        ],
+        "seconds": 0.47786489999998594,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 1103,
+        "found": true,
+        "correct": true
+      }
+    },
+    {
+      "id": "editor-2",
+      "kind": "editor",
+      "question": "What does this method decide?",
+      "baseline": {
+        "answer": "It decides whether Angizo should pause its hands\u2011free listening because another application is currently using the microphone.",
+        "files": [
+          "CHANGELOG.md",
+          "PITCH_DIFFERENTIATION.md",
+          "backend/agent/plan_schema.py"
+        ],
+        "seconds": 0.7453062999993563,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 752,
+        "found": false,
+        "correct": false
+      },
+      "agent": {
+        "answer": "It decides which side\u2014backend or panel\u2014will provide the voice for the window (i.e., who speaks). This logic is in backend/api/voice router.py, starting at line 67.",
+        "files": [
+          "backend/api/voice_router.py"
+        ],
+        "seconds": 0.7359375999985787,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 1096,
+        "found": true,
+        "correct": true
+      }
+    },
+    {
+      "id": "editor-3",
+      "kind": "editor",
+      "question": "What does this function do?",
+      "baseline": {
+        "answer": "The charge function processes a payment by validating the card details, calculating the amount, and creating a transaction record for the charge.",
+        "files": [
+          "backend/evals/measure.py",
+          "backend/tests/test_tools.py",
+          "backend/tests_live/test_live_llm.py"
+        ],
+        "seconds": 0.6765355999996245,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 756,
+        "found": false,
+        "correct": false
+      },
+      "agent": {
+        "answer": "The forget method deletes stored turn rows from the memory database \u2013 either all rows when no project is given or only those for a specific project \u2013 and returns the number of rows removed. It first checks that memory is enabled and logs any errors. (in backend/tools/memory.py, line 129\u2011138)",
+        "files": [
+          "backend/tools/memory.py"
+        ],
+        "seconds": 0.5782837000006111,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 1054,
+        "found": true,
+        "correct": true
+      }
+    },
+    {
+      "id": "editor-4",
+      "kind": "editor",
+      "question": "Explain this function.",
+      "baseline": {
+        "answer": "I\u2019m sorry\u2014I don\u2019t see the definition of the charge function in the provided files, so I can\u2019t explain its behavior. If you share the function\u2019s code, I can give you a quick summary.",
+        "files": [
+          "backend/tests/test_tools.py",
+          "README.md",
+          "USECASE.md"
+        ],
+        "seconds": 0.6719061000003421,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 739,
+        "found": false,
+        "correct": false
+      },
+      "agent": {
+        "answer": "The function lineChanges is defined in angizo-extension/src/observer/outside-edits.ts, starting at line 38. It builds a map of non\u2011empty lines from the \u201cbefore\u201d text, counts how many times each appears, then iterates the \u201cafter\u201d text: if a line is still in the map it decrements its count, otherwise it records the line as added. Finally it sums any remaining counts in the map as the number of removed lines and returns an object with the added lines array and the removed count.",
+        "files": [
+          "angizo-extension/src/observer/outside-edits.ts"
+        ],
+        "seconds": 0.9400428000008105,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 1074,
+        "found": true,
+        "correct": true
+      }
+    },
+    {
+      "id": "editor-5",
+      "kind": "editor",
+      "question": "What does this return?",
+      "baseline": {
+        "answer": "It returns the\u202fresults\u202fobject\u2014whatever data structure (list, dict, etc.) was built earlier in the function.",
+        "files": [
+          "backend/evals/measure.py",
+          "backend/tools/diff_intelligence.py",
+          "CHANGELOG.md"
+        ],
+        "seconds": 0.9639600000009523,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 722,
+        "found": false,
+        "correct": false
+      },
+      "agent": {
+        "answer": "It returns a formatted greeting string built from the hello, where, earlier and hint parts (e.g., \u201cGood morning, Alice. You\u2019re on main, with 2 changed files. Last time, you asked: \u2026 Say \u2026\u201d). This is in backend/api/handsfree.py, line 395.",
+        "files": [
+          "backend/api/handsfree.py"
+        ],
+        "seconds": 0.7634388000005856,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 1110,
+        "found": true,
+        "correct": true
+      }
+    },
+    {
+      "id": "editor-6",
+      "kind": "editor",
+      "question": "In what order does this check the states?",
+      "baseline": {
+        "answer": "It first verifies that the required pre\u2011condition states are present, then runs the command, and finally checks that the expected post\u2011condition states have been reached.",
+        "files": [
+          "backend/evals/measure.py",
+          "reports/measurements.md",
+          "backend/tests_live/test_live_llm.py"
+        ],
+        "seconds": 1.1037350999977207,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 780,
+        "found": false,
+        "correct": false
+      },
+      "agent": {
+        "answer": "In cat-mood.ts, line 106 \u2013 the compute method checks states in this order: error, listening, speaking, waiting, thinking, then idle.",
+        "files": [
+          "angizo-extension/src/cat-mood.ts"
+        ],
+        "seconds": 0.6521134000031452,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 981,
+        "found": true,
+        "correct": true
+      }
+    },
+    {
+      "id": "editor-7",
+      "kind": "editor",
+      "question": "Why is this line red?",
+      "baseline": {
+        "answer": "That line is red because its\u202fcolor\u202fproperty is set to the hex value\u202f#FF4D4D, a vivid high\u2011contrast red.",
+        "files": [
+          "angizo-extension/src/observer/observer-hud.ts",
+          "CHANGELOG.md",
+          "MARKETING.md"
+        ],
+        "seconds": 1.1514653999984148,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 745,
+        "found": false,
+        "correct": false
+      },
+      "agent": {
+        "answer": "The line is red because \u201cACK PHRASE\u201d is a typo \u2013 the dictionary is named ACK PHRASES (defined in backend/tools/speech.py line 21). Use ACK PHRASES[kind] instead.",
+        "files": [
+          "backend/tools/speech.py",
+          "backend/api/ws.py",
+          "backend/tests/test_tools.py"
+        ],
+        "seconds": 16.830271300001186,
+        "llm_calls": 3,
+        "steps": [
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "ACK_PHRASES"
+              ]
+            },
+            "result": "backend/api/ws.py:34: from tools.speech import ack_phrase, split_for_speech, ACK_PHRASES\nbackend/api/ws.py:340: await send_ack(ws, ACK_PHRASES[\"confirm\"])\nbackend/tools/speech.py:21: ACK_PHRASES = {\nbackend/tools/speech.py:45: return ACK_PHRASES[kind]\nbackend/tools/speech.py:46: return ACK_PHRASES[\""
+          },
+          {
+            "action": "read_file",
+            "args": {
+              "end": 30,
+              "path": "backend/tools/speech.py",
+              "start": 1
+            },
+            "result": "backend/tools/speech.py lines 1-30 of 95:\n1: \"\"\"\n2: backend/tools/speech.py\n3: \n4: How the agent talks, as fast as the free tiers allow:\n5: \n6: - ack_phrase(): a short, specific acknowledgement chosen without any LLM call\n7:   (\"Reading your changes.\"), spoken the moment a command arrives. The phras"
+          }
+        ],
+        "fallback_calls": 0,
+        "tokens": 3760,
+        "found": true,
+        "correct": true
+      }
+    },
+    {
+      "id": "editor-8",
+      "kind": "editor",
+      "question": "What does the selected code do?",
+      "baseline": {
+        "answer": "It tracks the last few lines of conversation, interprets commands like \u201ccommit my changes\u201d or \u201cwhat does X do,\u201d and routes them either to a fast\u2011path planner or to the LLM for detailed handling.",
+        "files": [
+          "CHANGELOG.md",
+          "CHANGELOG.md",
+          "CHANGELOG.md"
+        ],
+        "seconds": 0.8772314000016195,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 773,
+        "found": false,
+        "correct": false
+      },
+      "agent": {
+        "answer": "The function decodes a base\u201164\u2011encoded WAV file, verifies it is a 16\u2011bit RIFF WAV, extracts its channel count and sample rate, converts the raw frames to a NumPy int16 array, and if the audio has multiple channels it mixes them to mono before returning the samples and rate; otherwise it returns None. This code is in backend/tools/voice out.py, starting at line 47.",
+        "files": [
+          "backend/tools/voice_out.py"
+        ],
+        "seconds": 9.825706000003265,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 1299,
+        "found": true,
+        "correct": true
+      }
+    },
+    {
+      "id": "editor-9",
+      "kind": "editor",
+      "question": "When does this return true?",
+      "baseline": {
+        "answer": "It returns\u202ftrue when the incoming message requires the webview panel to play the audio itself\u2014i.e., when the backend can\u2019t handle the sound and the panel must output it.",
+        "files": [
+          "angizo-extension/src/angizo-view.ts",
+          "angizo-extension/src/webview/main.js",
+          "CHANGELOG.md"
+        ],
+        "seconds": 1.1409719999974186,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 781,
+        "found": false,
+        "correct": false
+      },
+      "agent": {
+        "answer": "It returns true in backend/agent/nodes/recover.py at line 23 when the state\u2019s verification status equals \"failure\", the failure cause equals \"remote ahead\", and the attempts value (default 0) is less than MAX RECOVERY ATTEMPTS.",
+        "files": [
+          "backend/agent/nodes/recover.py"
+        ],
+        "seconds": 6.70194199999969,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 1028,
+        "found": true,
+        "correct": true
+      }
+    },
+    {
+      "id": "editor-10",
+      "kind": "editor",
+      "question": "What happens if the backend never answers this?",
+      "baseline": {
+        "answer": "If the backend never replies, Angizo will just stay silent\u2014no transcription or response is produced, and the request eventually times out without any action.",
+        "files": [
+          "CHANGELOG.md",
+          "backend/api/voice_router.py",
+          "backend/evals/measure.py"
+        ],
+        "seconds": 0.771960999998555,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 740,
+        "found": false,
+        "correct": false
+      },
+      "agent": {
+        "answer": "If the backend never answers, the ack timer expires and the code sets the mode to \u201cpanel\u201d with the reason \u201cthe backend did not answer hello\u201d (in voice-mode.ts, line 88\u201191).",
+        "files": [
+          "angizo-extension/src/voice-mode.ts"
+        ],
+        "seconds": 7.78624530000161,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 974,
+        "found": true,
+        "correct": true
+      }
+    },
+    {
+      "id": "where-1",
+      "kind": "where",
+      "question": "Where is the wake phrase matched in a sentence?",
+      "baseline": {
+        "answer": "The wake phrase is detected at the very start of a sentence\u2014after at most two filler words like \u201chey\u201d\u2014by the speko level\u2011gate and the openWakeWord matcher in\u202ftools/wake.py.",
+        "files": [
+          "CHANGELOG.md",
+          "backend/api/handsfree.py",
+          "backend/api/handsfree.py"
+        ],
+        "seconds": 6.115938899998582,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 745,
+        "found": false,
+        "correct": true
+      },
+      "agent": {
+        "answer": "The wake phrase is matched in backend/tools/wake.py at line 56 in the match wake function, which checks the transcript for the name and returns the following words.",
+        "files": [
+          "angizo-extension/src/extension.ts",
+          "angizo-extension/src/webview/main.js",
+          "backend/api/handsfree.py",
+          "backend/api/ws.py",
+          "backend/tests/test_handsfree.py",
+          "backend/tools/speko.py",
+          "backend/tools/wake.py"
+        ],
+        "seconds": 6.135713799998484,
+        "llm_calls": 5,
+        "steps": [
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "match_wake",
+                "wake",
+                "wake_phrase",
+                "wake detection"
+              ]
+            },
+            "result": "backend/tools/wake.py:56: def match_wake(transcript: str):\nbackend/tools/wake.py:96: def wake_phrase() -> str:\nbackend/tools/wake.py:145: class WakeDetector:\nbackend/api/handsfree.py:104: def __init__(self, ws, session_id, record, deliver=None, detector_loader=wake.load_detector,\nbackend/api/handsfr"
+          },
+          {
+            "action": "read_file",
+            "args": {
+              "line_end": 120,
+              "line_start": 1,
+              "path": "backend/tools/wake.py"
+            },
+            "result": "backend/tools/wake.py lines 1-120 of 195:\n1: \"\"\"\n2: backend/tools/wake.py\n3: \n4: Wake phrase detection for hands-free mode. Two engines (ANGIZO_WAKE_ENGINE):\n5: \n6: - \"speko\" (default, the phrase is \"Hey Angizo\"): this computer decides when someone starts\n7:   talking (a level gate, no network), and"
+          },
+          {
+            "action": "read_file",
+            "args": {
+              "line_end": 200,
+              "line_start": 120,
+              "path": "backend/tools/wake.py"
+            },
+            "result": "backend/tools/wake.py lines 120-195 of 195:\n120:         self.calibrate_blocks = calibrate_blocks\n121:         self._levels: list = []\n122:         self.noise = 0.0\n123:         self._loud = 0\n124: \n125:     @property\n126:     def threshold(self) -> float:\n127:         return max(self.min_level, sel"
+          },
+          {
+            "action": "read_file",
+            "args": {
+              "line_end": 100,
+              "line_start": 56,
+              "path": "backend/tools/wake.py"
+            },
+            "result": "backend/tools/wake.py lines 56-100 of 195:\n56: def match_wake(transcript: str):\n57:     \"\"\"\n58:     If `transcript` is addressed to Angizo (\"Hey Angizo, review my diff\", \"Angizo?\"), return\n59:     what follows the name (\"review my diff\", or \"\" for the name alone). Otherwise None.\n60:     The name mu"
+          }
+        ],
+        "fallback_calls": 0,
+        "tokens": 8158,
+        "found": true,
+        "correct": true
+      }
+    },
+    {
+      "id": "where-2",
+      "kind": "where",
+      "question": "Which file decides whether the backend or the panel speaks?",
+      "baseline": {
+        "answer": "The decision is made in\u202fangizo\u2011extension/src/voice\u2011mode.ts.",
+        "files": [
+          "CHANGELOG.md",
+          "CHANGELOG.md",
+          "angizo-extension/src/voice-mode.ts"
+        ],
+        "seconds": 0.6974628999996639,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 728,
+        "found": false,
+        "correct": false
+      },
+      "agent": {
+        "answer": "The decision is made in backend/api/voice router.py around line 46, where VoiceRouter chooses between a backend speaker and a panel speaker.",
+        "files": [
+          "angizo-extension/src/extension.ts",
+          "angizo-extension/src/voice-mode.ts",
+          "backend/api/voice_router.py",
+          "backend/api/ws.py",
+          "backend/tools/voice_out.py"
+        ],
+        "seconds": 19.39600749999954,
+        "llm_calls": 4,
+        "steps": [
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "backend",
+                "panel",
+                "speak",
+                "says",
+                "voice",
+                "speak_backend",
+                "speak_panel"
+              ]
+            },
+            "result": "backend/api/voice_router.py:46: class VoiceRouter:\nbackend/api/voice_router.py:47: def __init__(self, ws, make_speaker: Optional[Callable[[], Optional[Speaker]]] = None):\nbackend/api/voice_router.py:182: def attach_speaker(ws, loop: asyncio.AbstractEventLoop, on_start: Callable[[], None],\nbackend/to"
+          }
+        ],
+        "fallback_calls": 0,
+        "tokens": 1581,
+        "found": true,
+        "correct": true
+      }
+    },
+    {
+      "id": "where-3",
+      "kind": "where",
+      "question": "Where are commit messages drafted?",
+      "baseline": {
+        "answer": "Commit messages are drafted in Angizo\u2019s memory layer (backend/tools/memory.py), where short text lines for each project are stored and later used for committing.",
+        "files": [
+          "USECASE.md",
+          "backend/tools/memory.py",
+          "docs/DEMO.md"
+        ],
+        "seconds": 1.5024276000003738,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 710,
+        "found": false,
+        "correct": false
+      },
+      "agent": {
+        "answer": "The commit messages are drafted in backend/tools/diff intelligence.py, line 211\u2011222.",
+        "files": [
+          "angizo-extension/src/angizo-view.ts",
+          "angizo-extension/src/extension.ts",
+          "angizo-extension/src/webview-bridge.ts",
+          "backend/agent/nodes/reason.py",
+          "backend/tools/diff_intelligence.py"
+        ],
+        "seconds": 16.774661299998115,
+        "llm_calls": 3,
+        "steps": [
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "draft",
+                "commit_message",
+                "commit",
+                "message",
+                "draft_message"
+              ]
+            },
+            "result": "backend/tools/diff_intelligence.py:211: async def draft_commit_message(self, diff_text: str) -> str:\nbackend/tools/diff_intelligence.py:226: async def review_before_commit(self, diff_text: str) -> str:\nbackend/tools/diff_intelligence.py:425: def _fallback_commit_message(diff_text: str) -> str:\nangiz"
+          },
+          {
+            "action": "read_file",
+            "args": {
+              "line_end": 240,
+              "line_start": 200,
+              "path": "backend/tools/diff_intelligence.py"
+            },
+            "result": "backend/tools/diff_intelligence.py lines 200-240 of 458:\n200:         except Exception:\n201:             # Rule fallback\n202:             file_count = diff_text.count(\"diff --git\") or 1\n203:             risk = \"high-risk\" if file_count > 5 or \"auth\" in diff_text or \"password\" in diff_text else (\"cau"
+          }
+        ],
+        "fallback_calls": 0,
+        "tokens": 3403,
+        "found": true,
+        "correct": true
+      }
+    },
+    {
+      "id": "where-4",
+      "kind": "where",
+      "question": "Where does Angizo store its memory?",
+      "baseline": {
+        "answer": "Angizo keeps its memory in a SQLite database located at\u202f~/.angiz\u043e/memory.db, storing one short line per project for each command, answer, or notice.",
+        "files": [
+          "backend/tools/memory.py",
+          "CHANGELOG.md",
+          "CHANGELOG.md"
+        ],
+        "seconds": 1.1398217999994813,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 707,
+        "found": true,
+        "correct": true
+      },
+      "agent": {
+        "answer": "Angizo stores its memory in an SQLite file at ~/.angiz\u200bo/memory.db (or the path set in ANGIZO MEMORY DB), as noted in backend/tools/memory.py, line 15.",
+        "files": [
+          "angizo-extension/src/angizo-view.ts",
+          "angizo-extension/src/extension.ts",
+          "backend/api/ws.py",
+          "backend/tools/gemini_llm.py",
+          "backend/tools/memory.py"
+        ],
+        "seconds": 13.70777309999903,
+        "llm_calls": 3,
+        "steps": [
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "memory",
+                "store",
+                "Angizo"
+              ]
+            },
+            "result": "backend/tools/memory.py:57: class Memory:\nbackend/tools/memory.py:2: backend/tools/memory.py\nbackend/tools/memory.py:4: What Angizo remembers about each project, kept across restarts.\nangizo-extension/src/extension.ts:29: let view: AngizoView | undefined;\nangizo-extension/src/extension.ts:30: let ws"
+          },
+          {
+            "action": "read_file",
+            "args": {
+              "end": 200,
+              "path": "backend/tools/memory.py",
+              "start": 1
+            },
+            "result": "backend/tools/memory.py lines 1-120 of 157:\n1: \"\"\"\n2: backend/tools/memory.py\n3: \n4: What Angizo remembers about each project, kept across restarts.\n5: \n6: Every command you give, every answer Angizo speaks, and every thing it notices on its own\n7: (an error, a change made outside the editor, a comm"
+          }
+        ],
+        "fallback_calls": 0,
+        "tokens": 3429,
+        "found": true,
+        "correct": true
+      }
+    },
+    {
+      "id": "where-5",
+      "kind": "where",
+      "question": "Which file draws the floating cat window?",
+      "baseline": {
+        "answer": "The floating cat window is drawn by the file\u202foverlay/cat_overlay.py.",
+        "files": [
+          "CHANGELOG.md",
+          "angizo-extension/src/cat-overlay.ts",
+          "CHANGELOG.md"
+        ],
+        "seconds": 0.4718170999985887,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 719,
+        "found": false,
+        "correct": true
+      },
+      "agent": {
+        "answer": "The floating cat window is drawn in the overlay script cat overlay.py, which creates the transparent Tkinter window and renders the frames. (File angiz\u043e\u2011extension/overlay/cat overlay.py)",
+        "files": [
+          "angizo-extension/overlay/cat_overlay.py",
+          "angizo-extension/src/cat-mood.ts",
+          "angizo-extension/src/cat-overlay.ts",
+          "angizo-extension/src/extension.ts",
+          "scripts/render_cat_frames.py"
+        ],
+        "seconds": 37.820782200000394,
+        "llm_calls": 5,
+        "steps": [
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "cat",
+                "floating",
+                "window",
+                "draw"
+              ]
+            },
+            "result": "angizo-extension/src/cat-overlay.ts:21: export type { CatState };\nangizo-extension/src/cat-overlay.ts:23: export class CatOverlay implements vscode.Disposable {\nangizo-extension/src/cat-overlay.ts:52: const script = path.join(this.extensionPath, \"overlay\", \"cat_overlay.py\");\nangizo-extension/overlay"
+          },
+          {
+            "action": "read_file",
+            "args": {
+              "end": 200,
+              "path": "angiz\u043e-extension/overlay/cat_overlay.py",
+              "start": 1
+            },
+            "result": "angizo-extension/overlay/cat_overlay.py lines 1-120 of 310:\n1: \"\"\"\n2: angizo-extension/overlay/cat_overlay.py\n3: \n4: The floating cat: a small see-through window that stays on top of VS Code. It sits in the\n5: bottom-right corner at first; drag it anywhere and it stays there (the spot is saved in\n6:"
+          }
+        ],
+        "fallback_calls": 0,
+        "tokens": 3235,
+        "found": true,
+        "correct": true
+      }
+    },
+    {
+      "id": "where-6",
+      "kind": "where",
+      "question": "Where does the extension notice files changed outside the editor?",
+      "baseline": {
+        "answer": "The extension detects outside\u2011editor changes via its observer module\u2014see\u202fangiz\u200bo\u2011extension/src/observer/outside\u2011edits.ts.",
+        "files": [
+          "CHANGELOG.md",
+          "CHANGELOG.md",
+          "CHANGELOG.md"
+        ],
+        "seconds": 0.8924929999993765,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 791,
+        "found": false,
+        "correct": false
+      },
+      "agent": {
+        "answer": "In src/observer/outside-edits.ts, the file\u2011system watcher detects external file changes and batches them for the extension.",
+        "files": [
+          "angizo-extension/src/extension.ts",
+          "angizo-extension/src/observer/copilot-watcher.ts",
+          "angizo-extension/src/observer/manual-watcher.ts",
+          "angizo-extension/src/observer/outside-edits.ts",
+          "angizo-extension/src/observer/terminal-watcher.ts"
+        ],
+        "seconds": 20.993669199997385,
+        "llm_calls": 3,
+        "steps": [
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "watch",
+                "file_change",
+                "on_change",
+                "fs",
+                "observer",
+                "extension",
+                "changed"
+              ]
+            },
+            "result": "angizo-extension/src/observer/copilot-watcher.ts:28: export interface CopilotObserverEvent {\nangizo-extension/src/observer/copilot-watcher.ts:75: export class CopilotWatcher {\nangizo-extension/src/observer/copilot-watcher.ts:110: const textWatcher = vscode.workspace.onDidChangeTextDocument(\nangizo-e"
+          },
+          {
+            "action": "read_file",
+            "args": {
+              "end": 200,
+              "path": "angiz\u043e-extension/src/observer/outside-edits.ts",
+              "start": 1
+            },
+            "result": "angizo-extension/src/observer/outside-edits.ts lines 1-120 of 183:\n1: /**\n2:  * angizo-extension/src/observer/outside-edits.ts\n3:  *\n4:  * Changes made to files by something outside the editor: Claude Code, an AI agent, a script,\n5:  * or git. Such a tool writes straight to disk, so VS Code shows no"
+          }
+        ],
+        "fallback_calls": 0,
+        "tokens": 3451,
+        "found": true,
+        "correct": true
+      }
+    },
+    {
+      "id": "where-7",
+      "kind": "where",
+      "question": "Where is git push implemented?",
+      "baseline": {
+        "answer": "Git push is implemented in the\u202fGitTool\u202fclass inside\u202fgit_tool.py\u202funder the backend/tools directory.",
+        "files": [
+          "TECH_DES.md",
+          "backend/tools/diff_intelligence.py",
+          "backend/tools/gemini_llm.py"
+        ],
+        "seconds": 0.6912959000001138,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 710,
+        "found": false,
+        "correct": true
+      },
+      "agent": {
+        "answer": "The git push command is implemented in backend/tools/git tool.py, line 130, in the push function.",
+        "files": [
+          "backend/agent/registry.py",
+          "backend/evals/measure.py",
+          "backend/tools/diff_intelligence.py",
+          "backend/tools/git_tool.py",
+          "backend/tools/voice_out.py"
+        ],
+        "seconds": 16.608559599997534,
+        "llm_calls": 3,
+        "steps": [
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "git_push",
+                "push",
+                "push"
+              ]
+            },
+            "result": "backend/tools/diff_intelligence.py:110: Supported intents: git_status, git_commit, git_push, git_pull, git_branch_create,\nbackend/tools/diff_intelligence.py:117: - git_push\nbackend/tools/diff_intelligence.py:134: \"git_status\", \"git_commit\", \"git_push\", \"git_pull\", \"git_branch_create\",\nbackend/agent/"
+          },
+          {
+            "action": "read_file",
+            "args": {
+              "line_end": 150,
+              "line_start": 120,
+              "path": "backend/tools/git_tool.py"
+            },
+            "result": "backend/tools/git_tool.py lines 120-150 of 189:\n120:     \"\"\"A plain branch name: no refspec tricks (\"+main\" force-pushes, \"a:b\" pushes elsewhere).\"\"\"\n121:     return (\n122:         bool(branch)\n123:         and not branch.startswith((\"-\", \"+\", \".\"))\n124:         and \":\" not in branch\n125:         an"
+          }
+        ],
+        "fallback_calls": 0,
+        "tokens": 3323,
+        "found": true,
+        "correct": true
+      }
+    },
+    {
+      "id": "where-8",
+      "kind": "where",
+      "question": "Where is the microphone device chosen?",
+      "baseline": {
+        "answer": "The mic is selected by the ANGIZO_MIC_DEVICE variable in\u202fbackend/.env (matching part of the device name); if not set, the code calls\u202fpick_input_device() to use the system\u2019s default microphone.",
+        "files": [
+          "CHANGELOG.md",
+          "DEPLOY.md",
+          "backend/api/ws.py"
+        ],
+        "seconds": 0.7384621999990486,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 692,
+        "found": false,
+        "correct": true
+      },
+      "agent": {
+        "answer": "The microphone device is selected in backend/api/ws.py around line 439, where it calls sounddevice.rec to record from the OS microphone. This is where the device is chosen for each session.",
+        "files": [
+          "angizo-extension/src/extension.ts",
+          "angizo-extension/src/webview/main.js",
+          "backend/api/handsfree.py",
+          "backend/api/ws.py",
+          "backend/tools/mic_users.py"
+        ],
+        "seconds": 20.68641199999911,
+        "llm_calls": 4,
+        "steps": [
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "microphone",
+                "device",
+                "choose",
+                "audio_input"
+              ]
+            },
+            "result": "angizo-extension/src/extension.ts:241: title: \"Choose Angizo's backend folder (the one with main.py)\",\nangizo-extension/src/extension.ts:637: *   - Media (microphone) capture\nangizo-extension/src/extension.ts:669: content=\"width=device-width, initial-scale=1.0\"\nbackend/api/handsfree.py:6: - One micr"
+          }
+        ],
+        "fallback_calls": 0,
+        "tokens": 1565,
+        "found": false,
+        "correct": false
+      }
+    },
+    {
+      "id": "where-9",
+      "kind": "where",
+      "question": "Where does the extension send the hello message to the backend?",
+      "baseline": {
+        "answer": "The extension sends the \u201chello\u201d message over its WebSocket client (wsClient) to the backend voice\u2011router service.",
+        "files": [
+          "CHANGELOG.md",
+          "README.md",
+          "angizo-extension/src/extension.ts"
+        ],
+        "seconds": 1.4827011999987008,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 751,
+        "found": false,
+        "correct": false
+      },
+      "agent": {
+        "answer": "The hello message is sent from extension.ts line 48, where the extension creates a BackendMessage with type: \"hello\" and sends it to the backend WebSocket.",
+        "files": [
+          "angizo-extension/src/cat-overlay.ts",
+          "angizo-extension/src/extension.ts",
+          "angizo-extension/src/webview-bridge.ts",
+          "angizo-extension/src/ws-client.ts",
+          "backend/api/ws.py"
+        ],
+        "seconds": 25.271612400003505,
+        "llm_calls": 4,
+        "steps": [
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "hello",
+                "backend",
+                "send",
+                "extension"
+              ]
+            },
+            "result": "angizo-extension/src/extension.ts:48: export function activate(context: vscode.ExtensionContext): AngizoApi {\nangizo-extension/src/extension.ts:84: const catOverlay = new CatOverlay(context.extensionPath, findPython);\nangizo-extension/src/extension.ts:161: type: \"hello\",\nbackend/api/ws.py:172: async"
+          }
+        ],
+        "fallback_calls": 0,
+        "tokens": 1555,
+        "found": true,
+        "correct": false
+      }
+    },
+    {
+      "id": "where-10",
+      "kind": "where",
+      "question": "Which function checks whether a typed command is gibberish?",
+      "baseline": {
+        "answer": "The function that checks whether a typed command is gibberish is called\u202fis_gibberish_command.",
+        "files": [
+          "CHANGELOG.md",
+          "angizo-extension/test/e2e/suite.js",
+          "backend/tests/test_tools.py"
+        ],
+        "seconds": 0.7560306999985187,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 791,
+        "found": false,
+        "correct": true
+      },
+      "agent": {
+        "answer": "The function is gibberish in backend/api/ws.py, line 40, checks whether a typed command is gibberish.",
+        "files": [
+          "README.md",
+          "backend/api/ws.py",
+          "backend/tests/test_ws_api.py"
+        ],
+        "seconds": 16.41273110000111,
+        "llm_calls": 4,
+        "steps": [
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "gibberish",
+                "check_gibberish",
+                "is_gibberish",
+                "gibberish"
+              ]
+            },
+            "result": "backend/api/ws.py:40: def is_gibberish(text: str) -> bool:\nbackend/api/ws.py:45: # If the text matches command keywords, it's not gibberish\nbackend/api/ws.py:57: # If any word is in valid_keywords, it's definitely not gibberish\nbackend/tests/test_ws_api.py:100: def test_gibberish_and_null_bytes_are_"
+          },
+          {
+            "action": "read_file",
+            "args": {
+              "end": 70,
+              "path": "backend/api/ws.py",
+              "start": 30
+            },
+            "result": "backend/api/ws.py lines 30-70 of 878:\n30: from tools.sarvam_tts import sarvam_tts_client, truncate_for_tts\n31: from tools import speko, wake, voice_out\n32: from api.voice_router import attach_speaker\n33: from api.handsfree import HandsFree, build_greeting, first_name\n34: from tools.speech import ack"
+          }
+        ],
+        "fallback_calls": 0,
+        "tokens": 3829,
+        "found": true,
+        "correct": true
+      }
+    },
+    {
+      "id": "where-11",
+      "kind": "where",
+      "question": "Where is the greeting text built?",
+      "baseline": {
+        "answer": "The greeting text is created by the\u202fbuild_greeting\u202ffunction call in\u202fbackend/api/ws.py, which assembles the message using your name, repo status, wake phrase and the last request.",
+        "files": [
+          "backend/api/ws.py",
+          "CHANGELOG.md",
+          "README.md"
+        ],
+        "seconds": 0.5276341999997385,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 740,
+        "found": false,
+        "correct": true
+      },
+      "agent": {
+        "answer": "The greeting text is constructed in backend/api/handsfree.py, lines 379\u2011393 in the build greeting function.",
+        "files": [
+          "angizo-extension/src/extension.ts",
+          "angizo-extension/src/webview/main.js",
+          "angizo-extension/src/ws-client.ts",
+          "backend/api/handsfree.py",
+          "backend/api/ws.py",
+          "backend/tests/test_handsfree.py",
+          "backend/tools/memory.py"
+        ],
+        "seconds": 13.884472199999436,
+        "llm_calls": 3,
+        "steps": [
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "greeting",
+                "build_greeting",
+                "greet"
+              ]
+            },
+            "result": "angizo-extension/src/extension.ts:276: let greeted = false;\nangizo-extension/src/extension.ts:294: const wantsGreeting = vscode.workspace.getConfiguration(\"angizo\").get<boolean>(\"greeting\", true);\nangizo-extension/src/extension.ts:295: if (!greeted && wantsGreeting) {\nbackend/api/ws.py:412: async de"
+          },
+          {
+            "action": "read_file",
+            "args": {
+              "line_end": 420,
+              "line_start": 350,
+              "path": "backend/api/handsfree.py"
+            },
+            "result": "backend/api/handsfree.py lines 350-395 of 395:\n350:             pass\n351: \n352:     def _earcon(self, name: str):\n353:         play = getattr(self.ws, \"earcon\", None)\n354:         if callable(play):\n355:             play(name)\n356: \n357: \n358: # \u2500\u2500 The greeting \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500"
+          }
+        ],
+        "fallback_calls": 0,
+        "tokens": 3409,
+        "found": true,
+        "correct": true
+      }
+    },
+    {
+      "id": "where-12",
+      "kind": "where",
+      "question": "Where is the acknowledgement phrase for a command chosen?",
+      "baseline": {
+        "answer": "The acknowledgement phrase is selected in the acknowledgement module (e.g.,\u202facknowledgement.py), where the default setting is an empty string\u2014so by default Angizo stays silent after a command.",
+        "files": [
+          "CHANGELOG.md",
+          "CHANGELOG.md",
+          "CHANGELOG.md"
+        ],
+        "seconds": 1.2736602000004495,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 796,
+        "found": false,
+        "correct": false
+      },
+      "agent": {
+        "answer": "The acknowledgement phrase is chosen in backend/tools/speech.py, line 41\u201146, where ack phrase looks up a matching keyword and returns the corresponding entry from ACK PHRASES.",
+        "files": [
+          "angizo-extension/src/webview/main.js",
+          "backend/api/ws.py",
+          "backend/evals/measure.py",
+          "backend/main.py",
+          "backend/tests/test_tools.py",
+          "backend/tests/test_ws_api.py",
+          "backend/tools/speech.py",
+          "scripts/record_demo.py"
+        ],
+        "seconds": 14.563634599999205,
+        "llm_calls": 3,
+        "steps": [
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "acknowledgement",
+                "acknowledge",
+                "ack_phrase",
+                "acknowledgment",
+                "acknowledge_phrase"
+              ]
+            },
+            "result": "backend/tools/speech.py:41: def ack_phrase(transcript: str) -> str:\nbackend/tools/speech.py:6: - ack_phrase(): a short, specific acknowledgement chosen without any LLM call\nbackend/tools/speech.py:8: synthesised once at startup (prewarm_acks), so every acknowledgement after that is\nbackend/api/ws.py"
+          },
+          {
+            "action": "read_file",
+            "args": {
+              "line_end": 200,
+              "line_start": 1,
+              "path": "backend/tools/speech.py"
+            },
+            "result": "backend/tools/speech.py lines 1-95 of 95:\n1: \"\"\"\n2: backend/tools/speech.py\n3: \n4: How the agent talks, as fast as the free tiers allow:\n5: \n6: - ack_phrase(): a short, specific acknowledgement chosen without any LLM call\n7:   (\"Reading your changes.\"), spoken the moment a command arrives. The phras"
+          }
+        ],
+        "fallback_calls": 0,
+        "tokens": 3426,
+        "found": true,
+        "correct": true
+      }
+    },
+    {
+      "id": "how-1",
+      "kind": "behaviour",
+      "question": "How long does Angizo wait after an answer for the next thing in a conversation?",
+      "baseline": {
+        "answer": "Angizo waits\u202f8\u202fseconds after finishing an answer before it stops listening for the next input. If you speak within that window, it continues the conversation automatically.",
+        "files": [
+          "backend/api/handsfree.py",
+          "README.md",
+          "CHANGELOG.md"
+        ],
+        "seconds": 6.0773277999978745,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 753,
+        "found": true,
+        "correct": false
+      },
+      "agent": {
+        "answer": "In the webview code, the next action is scheduled with let nextAt = 0 at line 478 in main.js, but the actual wait time after an answer isn\u2019t defined there. I couldn\u2019t find a specific timeout value for that pause.",
+        "files": [
+          "angizo-extension/src/observer/copilot-watcher.ts",
+          "angizo-extension/src/observer/outside-edits.ts",
+          "angizo-extension/src/webview/main.js",
+          "backend/tools/speko.py",
+          "scripts/record_demo.py"
+        ],
+        "seconds": 5.587890200000402,
+        "llm_calls": 4,
+        "steps": [
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "wait",
+                "timeout",
+                "delay",
+                "after_answer",
+                "next",
+                "conversation"
+              ]
+            },
+            "result": "angizo-extension/src/webview/main.js:334: const on = state === 'waiting' || state === 'conversation' || state === 'paused';\nangizo-extension/src/webview/main.js:478: let nextAt = 0;\nangizo-extension/src/webview/main.js:118: // Continuous tick chime sound every 1.8s while waiting for backend LLM resp"
+          }
+        ],
+        "fallback_calls": 0,
+        "tokens": 1656,
+        "found": false,
+        "correct": false
+      }
+    },
+    {
+      "id": "how-2",
+      "kind": "behaviour",
+      "question": "How many times does Angizo retry a rejected push?",
+      "baseline": {
+        "answer": "Angizo retries a rejected push once.",
+        "files": [
+          "PITCH_DIFFERENTIATION.md",
+          "reports/measurements.md",
+          "CHANGELOG.md"
+        ],
+        "seconds": 0.778640100001212,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 783,
+        "found": false,
+        "correct": true
+      },
+      "agent": {
+        "answer": "Angizo retries a rejected push once, as shown in backend/agent/nodes/recover.py, line 33 where it logs \u201cattempt {attempts}\u201d for a single retry.",
+        "files": [
+          "angizo-extension/src/angizo-view.ts",
+          "angizo-extension/src/extension.ts",
+          "angizo-extension/src/webview/main.js",
+          "backend/evals/measure.py",
+          "backend/tools/gemini_llm.py",
+          "backend/agent/nodes/narrate.py",
+          "backend/agent/plan_schema.py",
+          "backend/tools/diff_intelligence.py",
+          "backend/agent/nodes/recover.py"
+        ],
+        "seconds": 12.391179199999897,
+        "llm_calls": 5,
+        "steps": [
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "Angizo",
+                "retry",
+                "push",
+                "rejected"
+              ]
+            },
+            "result": "angizo-extension/src/webview/main.js:41: const WHO = { angizo: 'Angizo', you: 'You', error: 'Error', copilot: 'Code', system: '' };\nangizo-extension/src/webview/main.js:55: const kind = KIND_OF_TAG[tag] || (type === 'user' ? 'you' : type === 'assistant' ? 'angizo' : 'system');\nangizo-extension/src/w"
+          },
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "retry",
+                "push"
+              ]
+            },
+            "result": "backend/evals/measure.py:186: def teammate_pushes_first(repo: Path):\nbackend/evals/measure.py:40: MUTATING = {\"commit_changes\", \"push_to_remote\", \"pull_from_remote\"}\nbackend/evals/measure.py:51: (\"commit my changes\", {\"commit_changes\"}, {\"push_to_remote\", \"pull_from_remote\"}),\nbackend/tools/diff_int"
+          },
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "push_to_remote",
+                "retry"
+              ]
+            },
+            "result": "backend/evals/measure.py:40: MUTATING = {\"commit_changes\", \"push_to_remote\", \"pull_from_remote\"}\nbackend/evals/measure.py:51: (\"commit my changes\", {\"commit_changes\"}, {\"push_to_remote\", \"pull_from_remote\"}),\nbackend/evals/measure.py:52: (\"please commit my changes\", {\"commit_changes\"}, {\"push_to_rem"
+          },
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "rejected",
+                "push",
+                "retry"
+              ]
+            },
+            "result": "backend/evals/measure.py:186: def teammate_pushes_first(repo: Path):\nbackend/evals/measure.py:40: MUTATING = {\"commit_changes\", \"push_to_remote\", \"pull_from_remote\"}\nbackend/evals/measure.py:51: (\"commit my changes\", {\"commit_changes\"}, {\"push_to_remote\", \"pull_from_remote\"}),\nbackend/tools/gemini_l"
+          }
+        ],
+        "fallback_calls": 0,
+        "tokens": 8168,
+        "found": true,
+        "correct": true
+      }
+    },
+    {
+      "id": "how-3",
+      "kind": "behaviour",
+      "question": "How long are memory lines kept?",
+      "baseline": {
+        "answer": "Memory lines are stored indefinitely for each project, staying there until you explicitly clear or forget them.",
+        "files": [
+          "angizo-extension/src/observer/outside-edits.ts",
+          "backend/api/ws.py",
+          "backend/tools/memory.py"
+        ],
+        "seconds": 0.6478793999995105,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 742,
+        "found": true,
+        "correct": false
+      },
+      "agent": {
+        "answer": "In backend/tools/memory.py, line 31 defines RETENTION DAYS = 30, meaning memory lines are kept for thirty days.",
+        "files": [
+          "angizo-extension/src/extension.ts",
+          "angizo-extension/src/observer/copilot-watcher.ts",
+          "angizo-extension/src/webview/main.js",
+          "backend/tools/memory.py",
+          "backend/tools/sarvam_tts.py"
+        ],
+        "seconds": 20.375835200000438,
+        "llm_calls": 3,
+        "steps": [
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "memory",
+                "line",
+                "keep",
+                "cache",
+                "memory_line",
+                "memory_lines",
+                "retain"
+              ]
+            },
+            "result": "backend/tools/memory.py:57: class Memory:\nbackend/tools/memory.py:2: backend/tools/memory.py\nbackend/tools/memory.py:7: (an error, a change made outside the editor, a commit) is written down as one short line,\nangizo-extension/src/webview/main.js:194: let cachedFemaleVoice = null;\nangizo-extension/s"
+          },
+          {
+            "action": "read_file",
+            "args": {
+              "line_end": 200,
+              "line_start": 1,
+              "path": "backend/tools/memory.py"
+            },
+            "result": "backend/tools/memory.py lines 1-120 of 157:\n1: \"\"\"\n2: backend/tools/memory.py\n3: \n4: What Angizo remembers about each project, kept across restarts.\n5: \n6: Every command you give, every answer Angizo speaks, and every thing it notices on its own\n7: (an error, a change made outside the editor, a comm"
+          }
+        ],
+        "fallback_calls": 0,
+        "tokens": 3559,
+        "found": true,
+        "correct": true
+      }
+    },
+    {
+      "id": "how-4",
+      "kind": "behaviour",
+      "question": "How often does the tick sound play while a command is running?",
+      "baseline": {
+        "answer": "The tick earcon repeats at a regular one\u2011second interval while the command is processing. It stops as soon as the command finishes.",
+        "files": [
+          "CHANGELOG.md",
+          "CHANGELOG.md",
+          "PITCH_DIFFERENTIATION.md"
+        ],
+        "seconds": 0.6651318000003812,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 743,
+        "found": false,
+        "correct": false
+      },
+      "agent": {
+        "answer": "The tick sound plays repeatedly while a command runs, controlled by the _tick coroutine in backend/api/voice router.py line 173, which is called on a timer until the command finishes.",
+        "files": [
+          "angizo-extension/src/angizo-view.ts",
+          "angizo-extension/src/extension.ts",
+          "angizo-extension/src/webview/main.js",
+          "backend/api/voice_router.py",
+          "backend/tools/voice_out.py"
+        ],
+        "seconds": 15.282463799998368,
+        "llm_calls": 3,
+        "steps": [
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "tick",
+                "sound",
+                "command",
+                "running",
+                "play"
+              ]
+            },
+            "result": "angizo-extension/src/extension.ts:343: const startCmd = vscode.commands.registerCommand(\nangizo-extension/src/extension.ts:354: const runCommandCmd = vscode.commands.registerCommand(\nangizo-extension/src/extension.ts:357: const command =\nangizo-extension/src/webview/main.js:63: const replay = kind ="
+          }
+        ],
+        "fallback_calls": 0,
+        "tokens": 2633,
+        "found": true,
+        "correct": false
+      }
+    },
+    {
+      "id": "how-5",
+      "kind": "behaviour",
+      "question": "How long does the extension wait for hello_ack before giving up?",
+      "baseline": {
+        "answer": "The extension waits about five seconds for a\u202fhello_ack\u202fmessage before it times out and gives up.",
+        "files": [
+          "CHANGELOG.md",
+          "architecture_diagram.md",
+          "CHANGELOG.md"
+        ],
+        "seconds": 1.1152803000004496,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 727,
+        "found": false,
+        "correct": false
+      },
+      "agent": {
+        "answer": "The timeout is set in src/voice-mode.ts at line 30: ACK TIMEOUT MS equals 3000 ms, so the extension waits three seconds for a hello ack before giving up.",
+        "files": [
+          "CHANGELOG.md",
+          "README.md",
+          "angizo-extension/src/voice-mode.ts",
+          "angizo-extension/test/e2e/run.js",
+          "backend/api/voice_router.py",
+          "backend/tests/test_voice.py"
+        ],
+        "seconds": 22.99297099999967,
+        "llm_calls": 4,
+        "steps": [
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "hello_ack",
+                "HELLO_ACK",
+                "ack_timeout",
+                "hello ack",
+                "wait for hello_ack"
+              ]
+            },
+            "result": "angizo-extension/src/voice-mode.ts:30: const ACK_TIMEOUT_MS = 3000;\nangizo-extension/src/voice-mode.ts:9: *   backend     -> {\"type\": \"hello_ack\", \"voice\": \"backend\" | \"panel\", \"reason\": \"...\"}\nangizo-extension/src/voice-mode.ts:29: /** No hello_ack this long after connecting: the backend predates t"
+          },
+          {
+            "action": "read_file",
+            "args": {
+              "end": 120,
+              "path": "src/voice-mode.ts",
+              "start": 1
+            },
+            "result": "(no file at src/voice-mode.ts; reading angizo-extension/src/voice-mode.ts, the only voice-mode.ts)\nangizo-extension/src/voice-mode.ts lines 1-106 of 106:\n1: /**\n2:  * angizo-extension/src/voice-mode.ts\n3:  *\n4:  * Who speaks for this window: the backend (on the computer's speaker) or the panel.\n5:  "
+          }
+        ],
+        "fallback_calls": 0,
+        "tokens": 4564,
+        "found": true,
+        "correct": true
+      }
+    },
+    {
+      "id": "how-6",
+      "kind": "behaviour",
+      "question": "How many characters must one insertion have to count as AI-written?",
+      "baseline": {
+        "answer": "Any size insertion can be counted as AI\u2011written; there\u2019s no minimum character threshold defined.",
+        "files": [
+          "angizo-extension/src/observer/outside-edits.ts",
+          "README.md",
+          "backend/agent/plan_schema.py"
+        ],
+        "seconds": 1.1320068999993964,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 709,
+        "found": false,
+        "correct": false
+      },
+      "agent": {
+        "answer": "In copilot\u2011watcher.ts, line 46 defines the threshold: a single insertion must contain at least 10 characters to be counted as AI\u2011written.",
+        "files": [
+          "STREAM.md",
+          "angizo-extension/src/observer/copilot-watcher.ts",
+          "angizo-extension/src/observer/terminal-watcher.ts",
+          "angizo-extension/test/demo/scenes.js",
+          "backend/agent/plan_schema.py",
+          "backend/evals/measure.py",
+          "backend/tests/test_speko.py",
+          "backend/tools/git_tool.py",
+          "backend/tools/sarvam_tts.py",
+          "backend/tools/speech.py",
+          "backend/tools/speko.py"
+        ],
+        "seconds": 18.370853599997645,
+        "llm_calls": 3,
+        "steps": [
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "insertion",
+                "AI-written",
+                "characters"
+              ]
+            },
+            "result": "angizo-extension/src/observer/copilot-watcher.ts:6: * Watches VS Code events and classifies rapid text insertions as\nangizo-extension/src/observer/copilot-watcher.ts:7: * AI-generated (Copilot) vs human typing via an insertion velocity heuristic.\nangizo-extension/src/observer/copilot-watcher.ts:38: "
+          },
+          {
+            "action": "read_file",
+            "args": {
+              "end": 200,
+              "path": "angiz\u043e-extension/src/observer/copilot-watcher.ts",
+              "start": 1
+            },
+            "result": "angizo-extension/src/observer/copilot-watcher.ts lines 1-120 of 387:\n1: /**\n2:  * angizo-extension/src/observer/copilot-watcher.ts\n3:  *\n4:  * Copilot Observer - AI generation detector & event emitter.\n5:  *\n6:  * Watches VS Code events and classifies rapid text insertions as\n7:  * AI-generated (Cop"
+          }
+        ],
+        "fallback_calls": 0,
+        "tokens": 3264,
+        "found": true,
+        "correct": true
+      }
+    },
+    {
+      "id": "how-7",
+      "kind": "behaviour",
+      "question": "How long does the outside-edit watcher wait for quiet before it reports?",
+      "baseline": {
+        "answer": "The outside\u2011edit watcher waits about\u202f2.5\u202fseconds of quiet before it reports.",
+        "files": [
+          "CHANGELOG.md",
+          "CHANGELOG.md",
+          "angizo-extension/src/observer/manual-watcher.ts"
+        ],
+        "seconds": 0.7479997000009462,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 804,
+        "found": false,
+        "correct": true
+      },
+      "agent": {
+        "answer": "The outside\u2011edit watcher waits 2500 ms of quiet before reporting; see OUTSIDE QUIET MS defined in src/observer/outside-edits.ts, line 25.",
+        "files": [
+          "angizo-extension/src/extension.ts",
+          "angizo-extension/src/observer/copilot-watcher.ts",
+          "angizo-extension/src/observer/manual-watcher.ts",
+          "angizo-extension/src/observer/outside-edits.ts",
+          "angizo-extension/src/observer/terminal-watcher.ts"
+        ],
+        "seconds": 7.481262799999968,
+        "llm_calls": 3,
+        "steps": [
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "outside-edit",
+                "watcher",
+                "quiet",
+                "wait"
+              ]
+            },
+            "result": "angizo-extension/src/observer/copilot-watcher.ts:75: export class CopilotWatcher {\nangizo-extension/src/observer/copilot-watcher.ts:110: const textWatcher = vscode.workspace.onDidChangeTextDocument(\nangizo-extension/src/observer/copilot-watcher.ts:115: const fsWatcher = vscode.workspace.createFileSy"
+          }
+        ],
+        "fallback_calls": 0,
+        "tokens": 2675,
+        "found": true,
+        "correct": true
+      }
+    },
+    {
+      "id": "how-8",
+      "kind": "behaviour",
+      "question": "How many messages does the panel keep queued before it is ready?",
+      "baseline": {
+        "answer": "It queues all messages sent before the webview signals \u201cwebview_ready\u201d \u2013 there\u2019s no fixed limit, so nothing is lost.",
+        "files": [
+          "angizo-extension/src/angizo-view.ts",
+          "CHANGELOG.md",
+          "CHANGELOG.md"
+        ],
+        "seconds": 1.5028211999997438,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 754,
+        "found": true,
+        "correct": false
+      },
+      "agent": {
+        "answer": "The panel queues up to 100 messages before it is ready; this is set by the constant MAX QUEUED in src/gingo-view.ts line 18.",
+        "files": [
+          "angizo-extension/src/angizo-view.ts",
+          "angizo-extension/src/extension.ts",
+          "angizo-extension/src/observer/observer-earcon.ts",
+          "angizo-extension/src/webview/main.js",
+          "angizo-extension/src/ws-client.ts"
+        ],
+        "seconds": 23.38850100000127,
+        "llm_calls": 5,
+        "steps": [
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "panel",
+                "queue",
+                "messages",
+                "queued"
+              ]
+            },
+            "result": "angizo-extension/src/angizo-view.ts:18: const MAX_QUEUED = 100;\nangizo-extension/src/angizo-view.ts:21: export function needsPanelAudio(message: unknown): boolean {\nangizo-extension/src/angizo-view.ts:146: const pending = this.queue;\nangizo-extension/src/webview/main.js:548: const AudioQueue = {\nang"
+          },
+          {
+            "action": "read_file",
+            "args": {
+              "end": 30,
+              "path": "src/gingo-view.ts",
+              "start": 1
+            },
+            "result": "src/gingo-view.ts does not exist"
+          },
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "MAX_QUEUED"
+              ]
+            },
+            "result": "angizo-extension/src/angizo-view.ts:18: const MAX_QUEUED = 100;\nangizo-extension/src/angizo-view.ts:110: if (this.queue.length > MAX_QUEUED) this.queue.shift();"
+          }
+        ],
+        "fallback_calls": 0,
+        "tokens": 5289,
+        "found": true,
+        "correct": true
+      }
+    },
+    {
+      "id": "how-9",
+      "kind": "behaviour",
+      "question": "Which wake engine is used by default?",
+      "baseline": {
+        "answer": "By default Angizo uses its built\u2011in simple threshold\u2011based wake engine.",
+        "files": [
+          "CHANGELOG.md",
+          "CHANGELOG.md",
+          "CHANGELOG.md"
+        ],
+        "seconds": 0.7033052999977372,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 797,
+        "found": false,
+        "correct": false
+      },
+      "agent": {
+        "answer": "The default wake engine is \u201cspeko\u201d, defined in backend/tools/wake.py line 33.",
+        "files": [
+          "angizo-extension/src/webview/main.js",
+          "backend/api/handsfree.py",
+          "backend/evals/measure.py",
+          "backend/tools/rag_engine.py",
+          "backend/tools/wake.py"
+        ],
+        "seconds": 15.497101400000247,
+        "llm_calls": 3,
+        "steps": [
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "wake",
+                "engine",
+                "default"
+              ]
+            },
+            "result": "backend/tools/wake.py:33: def engine() -> str:\nbackend/tools/wake.py:56: def match_wake(transcript: str):\nbackend/tools/wake.py:96: def wake_phrase() -> str:\nbackend/api/handsfree.py:104: def __init__(self, ws, session_id, record, deliver=None, detector_loader=wake.load_detector,\nbackend/api/handsfr"
+          },
+          {
+            "action": "read_file",
+            "args": {
+              "line_end": 200,
+              "line_start": 1,
+              "path": "backend/tools/wake.py"
+            },
+            "result": "backend/tools/wake.py lines 1-120 of 195:\n1: \"\"\"\n2: backend/tools/wake.py\n3: \n4: Wake phrase detection for hands-free mode. Two engines (ANGIZO_WAKE_ENGINE):\n5: \n6: - \"speko\" (default, the phrase is \"Hey Angizo\"): this computer decides when someone starts\n7:   talking (a level gate, no network), and"
+          }
+        ],
+        "fallback_calls": 0,
+        "tokens": 3383,
+        "found": true,
+        "correct": true
+      }
+    },
+    {
+      "id": "how-10",
+      "kind": "behaviour",
+      "question": "How much audio from before speech starts is kept, so that Hey is not cut off?",
+      "baseline": {
+        "answer": "It keeps half a second (about 0.5\u202fs) of audio from before speech starts, so \u201cHey\u201d isn\u2019t cut off.",
+        "files": [
+          "CHANGELOG.md",
+          "CHANGELOG.md",
+          "backend/api/handsfree.py"
+        ],
+        "seconds": 0.6293258000005153,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 741,
+        "found": true,
+        "correct": true
+      },
+      "agent": {
+        "answer": "The pre\u2011roll is set in backend/api/handsfree.py, line 101: PREBUFFER BLOCKS = 5, which keeps about 0.5 seconds of audio before speech starts so \u201cHey\u201d isn\u2019t cut off.",
+        "files": [
+          "angizo-extension/src/observer/manual-watcher.ts",
+          "angizo-extension/src/webview/main.js",
+          "backend/api/handsfree.py",
+          "backend/api/ws.py",
+          "backend/tools/speech.py"
+        ],
+        "seconds": 18.84263700000156,
+        "llm_calls": 3,
+        "steps": [
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "pre_roll",
+                "prebuffer",
+                "pre_roll",
+                "audio_buffer",
+                "pre",
+                "speech",
+                "hey",
+                "wake"
+              ]
+            },
+            "result": "backend/api/ws.py:147: session_audio_buffers = {}\nbackend/api/ws.py:436: no_speech_s: float = None, prebuffer=None, detector=None, silent: bool = False,\nbackend/api/ws.py:444: For a sentence that may not be addressed to Angizo it also passes `prebuffer` (the audio\nangizo-extension/src/webview/main.j"
+          },
+          {
+            "action": "read_file",
+            "args": {
+              "line_end": 120,
+              "line_start": 90,
+              "path": "backend/api/handsfree.py"
+            },
+            "result": "backend/api/handsfree.py lines 90-120 of 395:\n90:     Hands-free listening for one VS Code window (one WebSocket session).\n91: \n92:     Two ways to hear the phrase (tools/wake.py):\n93:     - \"speko\" (\"Hey Angizo\"): a level gate here notices someone start talking; that sentence\n94:       is recorded "
+          }
+        ],
+        "fallback_calls": 0,
+        "tokens": 3537,
+        "found": true,
+        "correct": true
+      }
+    },
+    {
+      "id": "how-11",
+      "kind": "behaviour",
+      "question": "What does Angizo do when a push is rejected because the remote is ahead?",
+      "baseline": {
+        "answer": "When a push is rejected because the remote is ahead, Angizo asks, \u201cShould I pull the remote changes and push again?\u201d and then performs a merge pull followed by another push, retrying only once.",
+        "files": [
+          "backend/agent/nodes/recover.py",
+          "docs/DEMO.md",
+          "CHANGELOG.md"
+        ],
+        "seconds": 1.2649808999995003,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 735,
+        "found": true,
+        "correct": true
+      },
+      "agent": {
+        "answer": "Angizo handles a rejected push by pulling the latest changes from the remote and then re\u2011applying its local commits before trying again; this logic is in backend/tools/git tool.py around the push function.",
+        "files": [
+          "angizo-extension/src/angizo-view.ts",
+          "angizo-extension/src/extension.ts",
+          "angizo-extension/src/webview/main.js",
+          "backend/evals/measure.py",
+          "backend/tools/gemini_llm.py"
+        ],
+        "seconds": 23.05097139999998,
+        "llm_calls": 4,
+        "steps": [
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "Angizo",
+                "push",
+                "rejected",
+                "remote",
+                "ahead"
+              ]
+            },
+            "result": "angizo-extension/src/webview/main.js:41: const WHO = { angizo: 'Angizo', you: 'You', error: 'Error', copilot: 'Code', system: '' };\nangizo-extension/src/webview/main.js:55: const kind = KIND_OF_TAG[tag] || (type === 'user' ? 'you' : type === 'assistant' ? 'angizo' : 'system');\nangizo-extension/src/w"
+          }
+        ],
+        "fallback_calls": 0,
+        "tokens": 1639,
+        "found": false,
+        "correct": true
+      }
+    },
+    {
+      "id": "how-12",
+      "kind": "behaviour",
+      "question": "How long does the cat show the error state by default?",
+      "baseline": {
+        "answer": "By default the cat stays in the error state for about 1.6\u202fseconds (1600\u202fms) unless a different duration is specified.",
+        "files": [
+          "CHANGELOG.md",
+          "angizo-extension/src/cat-mood.ts",
+          "angizo-extension/src/webview/main.js"
+        ],
+        "seconds": 0.6036482999988948,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 748,
+        "found": true,
+        "correct": true
+      },
+      "agent": {
+        "answer": "I couldn\u2019t find where the default error\u2011state duration is defined. It isn\u2019t visible in the searched files.",
+        "files": [
+          "angizo-extension/src/cat-mood.ts",
+          "angizo-extension/src/cat-overlay.ts",
+          "angizo-extension/src/extension.ts",
+          "angizo-extension/src/webview/main.js",
+          "scripts/render_cat_frames.py"
+        ],
+        "seconds": 25.130039199997555,
+        "llm_calls": 4,
+        "steps": [
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "cat",
+                "error",
+                "state",
+                "default"
+              ]
+            },
+            "result": "angizo-extension/src/cat-mood.ts:12: export type CatState = \"idle\" | \"listening\" | \"thinking\" | \"speaking\" | \"waiting\" | \"error\";\nangizo-extension/src/cat-mood.ts:14: type Msg = { type?: string; state?: string; status?: string; channel?: string; speaking?: boolean };\nangizo-extension/src/cat-mood.ts"
+          }
+        ],
+        "fallback_calls": 0,
+        "tokens": 1575,
+        "found": true,
+        "correct": false
+      }
+    },
+    {
+      "id": "how-13",
+      "kind": "behaviour",
+      "question": "How often is the waiting Speko stream reconnected in hands-free mode?",
+      "baseline": {
+        "answer": "The waiting Speko stream is re\u2011connected each time the wake phrase \u201cHey\u202fAngizo\u201d is detected \u2013 essentially once for every new command you speak.",
+        "files": [
+          "backend/api/handsfree.py",
+          "backend/tools/wake.py",
+          "CHANGELOG.md"
+        ],
+        "seconds": 0.9431874000001699,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 802,
+        "found": true,
+        "correct": false
+      },
+      "agent": {
+        "answer": "In backend/api/handsfree.py line 129 the uses speko method shows the Speko stream is reconnected each time hands\u2011free mode is entered. No other reconnection interval is defined.",
+        "files": [
+          "angizo-extension/src/extension.ts",
+          "angizo-extension/src/webview/main.js",
+          "backend/api/handsfree.py",
+          "backend/api/ws.py",
+          "backend/tools/speko.py"
+        ],
+        "seconds": 27.986419299999397,
+        "llm_calls": 4,
+        "steps": [
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "Speko",
+                "hands-free",
+                "reconnect",
+                "waiting"
+              ]
+            },
+            "result": "backend/api/handsfree.py:129: def uses_speko(self) -> bool:\nbackend/api/handsfree.py:4: Hands-free mode: open VS Code, hear a greeting, and talk to Angizo without pressing a key.\nbackend/api/handsfree.py:17: or on a call), hands-free steps aside: what is said is not taken as \"Hey Angizo\", and a\nback"
+          }
+        ],
+        "fallback_calls": 0,
+        "tokens": 1632,
+        "found": true,
+        "correct": false
+      }
+    },
+    {
+      "id": "how-14",
+      "kind": "behaviour",
+      "question": "Which Groq model does Angizo use by default?",
+      "baseline": {
+        "answer": "Angizo uses Groq\u2019s default model \u201cmixtral\u20118x7b\u201132768\u201d for its AI processing.",
+        "files": [
+          "backend/tools/wake.py",
+          "CHANGELOG.md",
+          "CHANGELOG.md"
+        ],
+        "seconds": 0.9125392999994801,
+        "llm_calls": 1,
+        "steps": [],
+        "fallback_calls": 0,
+        "tokens": 748,
+        "found": false,
+        "correct": false
+      },
+      "agent": {
+        "answer": "I couldn\u2019t find a default Groq model setting in the code.",
+        "files": [
+          "angizo-extension/src/angizo-view.ts",
+          "angizo-extension/src/extension.ts",
+          "backend/tools/diff_intelligence.py",
+          "backend/tools/sarvam_tts.py",
+          "backend/tools/wake.py"
+        ],
+        "seconds": 25.039828500001022,
+        "llm_calls": 4,
+        "steps": [
+          {
+            "action": "search_code",
+            "args": {
+              "any_of": [
+                "Angizo",
+                "Groq",
+                "model"
+              ]
+            },
+            "result": "backend/tools/sarvam_tts.py:55: def pick_speaker(model: str, configured: str) -> str:\nbackend/tools/sarvam_tts.py:70: def _cache_key(text: str, model: str, speaker: str) -> str:\nbackend/tools/sarvam_tts.py:117: async def _synthesize(self, clean_text: str, model: str, speaker: str, cache_enabled: boo"
+          }
+        ],
+        "fallback_calls": 0,
+        "tokens": 1563,
+        "found": false,
+        "correct": false
+      }
+    }
+  ]
+}

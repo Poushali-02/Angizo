@@ -104,7 +104,7 @@ Available Atomic Tools:
 - commit_changes: Stage and commit changes (args: {{"message": "conventional commit msg"}}, optional: leave it out and the system drafts one from the diff).
 - push_to_remote: Push commits to remote origin (args: {{"branch": "branch_name"}}).
 - pull_from_remote: Bring in commits from the remote: teammates' or other people's latest work (args: {{"branch": "branch_name"}}).
-- query_codebase_rag: Search THIS project's code to answer questions about how the code works (args: {{"query": "search text"}}).
+- ask_about_code: Answer a question about THIS project's code: the agent searches and reads the code itself (args: {{"query": "the question, with any specifics from the conversation"}}).
 
 {_memory_block(memory)}User Command: "{transcript}"
 
@@ -113,7 +113,7 @@ Branch: {status_info.get('branch', 'main')}, Uncommitted Changed Files: {len(sta
 
 Rules:
 - If the user asks to commit or save their work, include commit_changes even when they gave no message. Never ask them for a message; the user confirms before anything runs.
-- Never return an empty tool_calls list. For a general question, use query_codebase_rag.
+- Never return an empty tool_calls list. For a general question, use ask_about_code.
 - Plan only what the user asked for. Never add commit_changes, push_to_remote or pull_from_remote
   unless the user asked for that action, even if there are uncommitted changes.
 - If the command refers to something said or noticed earlier ("commit those", "explain that error",
@@ -189,7 +189,7 @@ Return JSON ONLY in this format:
         elif "review" in text_lower:
             tool_calls = [{"tool": "get_git_diff", "args": {}}]
         else:
-            tool_calls = [{"tool": "query_codebase_rag", "args": {"query": transcript}}]
+            tool_calls = [{"tool": "ask_about_code", "args": {"query": transcript}}]
 
         return {
             "reasoning": f"Planned tools for '{transcript}'",
@@ -280,7 +280,7 @@ def fast_plan(transcript: str):
     # ("is it safe to push?" or "what would happen if I committed?" still go to the LLM.)
     negated = any(n in text for n in _NEGATIONS)
     if not negated and text.startswith(_CODE_QUESTION_STARTS) and not any(w in text for w in _GIT_WORDS):
-        plan = _fast(text, ["query_codebase_rag"])
+        plan = _fast(text, ["ask_about_code"])
         plan["tool_calls"][0]["args"] = {"query": transcript}
         return plan
     return None

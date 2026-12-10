@@ -33,6 +33,7 @@ from api.voice_router import attach_speaker
 from api.handsfree import HandsFree, build_greeting, first_name
 from tools.speech import ack_phrase, split_for_speech, ACK_PHRASES
 from tools.memory import memory, YOU, ANGIZO, NOTICED
+from tools import editor_bridge
 
 logger = logging.getLogger("angizo.ws")
 router = APIRouter()
@@ -315,9 +316,12 @@ async def start_command(ws: WebSocket, session_id, transcript: str):
     memory.add(_project(session_id), YOU, transcript)
     await send_ack(ws, ack_phrase(transcript))
     logger.info(f"[WS] Invoking agent graph for transcript: '{transcript}'")
+    bridge = editor_bridge.bridges.get(session_id)
     await _drive_graph(ws, session_id, {
         "transcript": transcript,
         "memory": conversation,
+        "editor": dict(bridge.context) if bridge else {},
+        "session_id": session_id,
         "context": {},
         "confirmation_required": False,
         "confirmed": False,
@@ -720,6 +724,7 @@ async def ws_session(ws: WebSocket):
                         make_speaker=_make_speaker)
     session_states[session_id] = _new_session()
     session_audio_buffers[session_id] = bytearray()
+    editor_bridge.bridges[session_id] = editor_bridge.EditorBridge(raw_ws.send_json)
     
     logger.info(f"WebSocket client connected (session: {session_id})")
 
@@ -771,6 +776,12 @@ async def ws_session(ws: WebSocket):
                     await hf.start()
                 elif hf is not None:
                     await hf.stop()
+
+            elif msg_type == "editor_context":  # what the window's editor shows (tools/editor_bridge.py)
+                editor_bridge.bridges[session_id].update(msg)
+
+            elif msg_type == "editor_response":  # the window's answer to an editor_request
+                editor_bridge.bridges[session_id].answered(msg)
 
             elif msg_type == "forget_memory":
                 asyncio.create_task(forget_memory(ws, session_id))
@@ -866,6 +877,9 @@ async def ws_session(ws: WebSocket):
     except WebSocketDisconnect:
         logger.info(f"WebSocket client disconnected (session: {session_id})")
         ws.shutdown()
+        bridge = editor_bridge.bridges.pop(session_id, None)
+        if bridge is not None:
+            bridge.close()
         hf = hands_free_sessions.pop(session_id, None)
         if hf is not None and hf.feed is not None:
             hf.enabled = False
