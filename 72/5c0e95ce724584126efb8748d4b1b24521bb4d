@@ -1,0 +1,9 @@
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "autter_version": "3.9.1",
+  "base_commit_sha": "725c0e95ce724584126efb8748d4b1b24521bb4d",
+  "branch": "fix/code-search-live",
+  "prompts": {},
+  "integrity": {"v":1,"commit":"725c0e95ce724584126efb8748d4b1b24521bb4d","tree":"1c8d8db91d75bbf75a284c001cd6c9bc22fde09f","files":{},"digest":"7e85e8fe60a3413af36be9b3566371e98e1eb6d4a4e4c8283bdcebdb3d66d6a7"}
+}
