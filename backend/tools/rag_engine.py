@@ -28,7 +28,6 @@ ALLOWED_EXTS = {".py", ".ts", ".js", ".json", ".md", ".html", ".css", ".sql", ".
 
 class RAGEngine:
     def __init__(self):
-        self.api_key = config.GEMINI_API_KEY
         self.embedding_model = "text-embedding-004"
         self._index_cache = {}  # path -> list of {file, content, tokens}
         self._indexed_at = {}  # path -> time.monotonic() of the last scan

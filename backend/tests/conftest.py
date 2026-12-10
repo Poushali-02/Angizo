@@ -212,7 +212,7 @@ def fake_llm(monkeypatch):
     llm = FakeLLM()
     monkeypatch.setattr(diff_intelligence, "_call_groq", llm)
     monkeypatch.setattr(diff_intelligence, "chat", llm.chat)
-    monkeypatch.setattr(gemini_llm, "api_key", "")  # plan through the (fake) Groq path
+    pass  # planning goes through the (fake) Groq path
     return llm
 
 

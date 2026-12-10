@@ -23,7 +23,7 @@ logger = logging.getLogger("angizo.diff_intelligence")
 class DiffIntelligence:
     def __init__(self, api_key: str = None):
         # Prefer Groq API key; fallback to Gemini key for compatibility
-        self.api_key = api_key or config.GROQ_API_KEY or config.GEMINI_API_KEY
+        self.api_key = api_key or config.GROQ_API_KEY
         # Groq uses OpenAI-compatible endpoint
         self.endpoint = "https://api.groq.com/openai/v1/chat/completions"
         # Model name (default from config)

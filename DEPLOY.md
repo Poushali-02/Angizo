@@ -74,10 +74,6 @@ SARVAM_FILLER_SPEAKER=anushka
 ELEVENLABS_API_KEY=sk_xxxxxxxx──────────────────
 ELEVENLABS_VOICE_ID=21m00Tcm4TlvDq8ikWAM
 
-# Google Gemini API Key (Optional fallback/alternative)
-GEMINI_API_KEY=AIzaSyxxxxxxxx──────────────────
-GEMINI_MODEL=gemini-1.5-flash
-
 # GitHub Integration Token (For PR creation & remote git sync)
 GITHUB_PAT=ghp_xxxxxxxx─────────────────────────
 

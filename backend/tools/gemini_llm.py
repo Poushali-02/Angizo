@@ -1,10 +1,8 @@
 """
 backend/tools/gemini_llm.py
 
-Gemini LLM Integration (with Groq LLM Fallback):
-- Primary LLM: Google Gemini REST API (gemini-1.5-flash)
-- Fallback LLM: Groq API (openai/gpt-oss-120b)
-- Generates voice reasoning, code explanations, and intent classification with RAG context.
+The planner and spoken reasoning, on Groq (openai/gpt-oss-120b) only.
+The module keeps its old name (gemini_llm) so imports stay put; Gemini is no longer called.
 """
 
 import json
@@ -27,53 +25,9 @@ def _memory_block(memory: str) -> str:
 
 
 class GeminiLLM:
-    def __init__(self):
-        self.api_key = config.GEMINI_API_KEY
-        self.model = getattr(config, "GEMINI_MODEL", "gemini-1.5-flash-latest")
-        self.endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
-
     async def generate(self, prompt: str) -> str:
-        """
-        Queries Primary Gemini LLM. If missing key or API failure occurs,
-        automatically falls back to Groq LLM.
-        """
-        if self.api_key:
-            url = self.endpoint  # the key goes in a header, never the URL (URLs end up in logs)
-            headers = {"Content-Type": "application/json", "x-goog-api-key": self.api_key}
-            payload = {
-                "contents": [
-                    {
-                        "parts": [{"text": prompt}]
-                    }
-                ]
-            }
-
-            try:
-                async with httpx.AsyncClient(timeout=10.0) as client:
-                    res = await client.post(url, json=payload, headers=headers)
-                    if res.status_code == 200:
-                        data = res.json()
-                        candidates = data.get("candidates", [])
-                        if candidates:
-                            parts = candidates[0].get("content", {}).get("parts", [])
-                            if parts:
-                                response_text = parts[0].get("text", "").strip()
-                                logger.info("[GeminiLLM] Response generated via Gemini API")
-                                return response_text
-                    elif (res.status_code in (400, 401, 403) and "API key" in res.text) or res.status_code == 404:
-                        # A rejected key or a retired model won't start working mid-session:
-                        # stop paying the round trip on every call
-                        logger.warning(f"[GeminiLLM] Gemini unavailable ({res.status_code}: "
-                                       f"{'model not found' if res.status_code == 404 else 'key rejected'}). "
-                                       "Using Groq only until restart.")
-                        self.api_key = ""
-                    else:
-                        logger.warning(f"[GeminiLLM] API error {res.status_code}: {res.text}. Falling back to Groq.")
-            except Exception as e:
-                logger.warning(f"[GeminiLLM] Exception during Gemini API call: {e}. Falling back to Groq.")
-
-        # Fallback to Groq LLM (openai/gpt-oss-120b)
-        logger.info("[GeminiLLM] Using Groq LLM fallback for generation")
+        """Answer a prompt with Groq (openai/gpt-oss-120b). Gemini was dropped on 2026-12-11:
+        the models still offered took 7-60 s or were overloaded, against 0.5-2 s on Groq."""
         return await diff_intelligence._call_groq(prompt)
 
     async def classify_intent(self, transcript: str) -> str:

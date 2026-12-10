@@ -216,7 +216,6 @@ SPEKO_API_KEY=sk_live_...                      # Optional: Speko Router speaks a
 SARVAM_API_KEY=your_sarvam_api_key_here        # Required (STT & Fallback TTS)
 GROQ_API_KEY=your_groq_api_key_here            # Required (LLM Diff Intelligence & Copilot Summaries)
 ELEVENLABS_API_KEY=your_elevenlabs_api_key_here# Recommended (High Quality Voice Narration)
-GEMINI_API_KEY=your_gemini_api_key_here        # Optional Fallback
 GITHUB_PAT=your_github_token_here              # Optional (PR creation)
 
 # Engine Defaults

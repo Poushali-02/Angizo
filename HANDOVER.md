@@ -77,5 +77,5 @@ CI runs the first two on every pull request.
 
 - **Code questions**: answered by the code agent (README, "Questions about the code"): 81% correct on the 36-question evaluation, against 33% for the old retrieval. Weakest on "behaviour" questions (64%), and answers that need a search take about 15 s. Next: make it faster (fewer rounds when the first read answers it) and better on behaviour questions; rerun `backend/evals/code_search_eval.py` by group after each change.
 - **Transcription quality**: give Speko keyword hints (git words, the project's names) or pick a better speech model.
-- **Gemini**: the configured key is invalid; planning uses Groq.
+- **Gemini**: not used. All LLM work is on Groq (`openai/gpt-oss-120b`); a `GEMINI_API_KEY` in `.env` is ignored.
 - **macOS/Linux**: not run live yet.

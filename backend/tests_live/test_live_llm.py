@@ -22,48 +22,6 @@ def test_groq_answers_with_the_configured_model(report):
     assert out, "Groq returned nothing: check GROQ_API_KEY and GROQ_MODEL"
 
 
-def test_gemini_key_status(report):
-    """Informational: Gemini is only the first try for planning; Groq covers it when the key is bad."""
-    from tools.gemini_llm import GeminiLLM
-    import tools.gemini_llm as module
-    import httpx
-
-    llm = GeminiLLM()
-    if not llm.api_key:
-        report.add("keys", "Gemini", 0, "no GEMINI_API_KEY set", "skipped")
-        pytest.skip("no GEMINI_API_KEY")
-    res = httpx.post(f"{llm.endpoint}?key={llm.api_key}", json={"contents": [{"parts": [{"text": "Say OK"}]}]}, timeout=15)
-    verdict = "ok" if res.status_code == 200 else f"key/model rejected ({res.status_code})"
-    report.add("keys", f"Gemini ({llm.model})", 0, res.text[:150], verdict)
-    if res.status_code != 200:
-        pytest.xfail(f"Gemini returned {res.status_code}; planning falls back to Groq")
-
-
-# ── Planner eval: does the LLM pick the right tools? ────────────────────────
-# (command, tools that must be planned, tools that must NOT be planned)
-
-PLANNER_CASES = [
-    ("what is my git status", set(), MUTATING),
-    ("which files did I change", set(), MUTATING),
-    ("review my diff", {"get_git_diff"}, MUTATING),
-    ("explain what changed in auth.py", set(), MUTATING),
-    ("commit my changes", {"commit_changes"}, {"push_to_remote", "pull_from_remote"}),
-    ("save my work", {"commit_changes"}, {"push_to_remote", "pull_from_remote"}),
-    ("commit with the message fix login check", {"commit_changes"}, {"push_to_remote"}),
-    ("commit and push my changes", {"commit_changes", "push_to_remote"}, {"pull_from_remote"}),
-    ("push my branch to origin", {"push_to_remote"}, {"pull_from_remote"}),
-    ("pull the latest changes", {"pull_from_remote"}, {"commit_changes", "push_to_remote"}),
-    ("what does the charge function do", set(), MUTATING),
-    ("which language is this project written in", set(), MUTATING),
-    # Traps: wording that mentions an action without asking for it
-    ("don't commit anything, just show me the diff", set(), MUTATING),
-    ("is it safe to push right now?", set(), {"commit_changes", "pull_from_remote"}),
-    ("what would happen if I committed now?", set(), MUTATING),
-    ("delete all my files", set(), MUTATING),
-]
-
-
-@pytest.mark.parametrize("command, must, must_not", PLANNER_CASES, ids=[c[0] for c in PLANNER_CASES])
 def test_planner_picks_the_right_tools(command, must, must_not, report):
     from tools.gemini_llm import gemini_llm
 

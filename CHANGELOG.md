@@ -2,6 +2,11 @@
 
 All notable changes to Angizo, newest first. Each entry names the branch it came from; all are merged into `main` through pull requests.
 
+## 2026-12-11: Groq only (branch `fix/groq-only`)
+
+### Changed
+- **Gemini is no longer called.** Planning and spoken reasoning use Groq (`openai/gpt-oss-120b`) only. `gemini-2.0-flash` is retired (404), and the newer models offered to the key were too slow for a voice assistant on 2026-12-11 (one "Say OK" each): `gemini-3.5-flash-lite` 7.5-21 s, `gemini-3.5-flash` 9 s then 503 "high demand", `gemini-3.8-flash` and `gemini-flash-latest` no answer within 40-60 s. Groq plans in 0.5-2 s. `GEMINI_API_KEY` and `GEMINI_MODEL` are gone from the config and the docs; one in `.env` is ignored. The module keeps its name, `tools/gemini_llm.py`, so imports stay put.
+
 ## 2026-12-11: API keys out of the log (branch `fix/keys-out-of-logs`)
 
 ### Fixed
