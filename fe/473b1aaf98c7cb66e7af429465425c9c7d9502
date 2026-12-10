@@ -1,0 +1,9 @@
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "autter_version": "3.9.1",
+  "base_commit_sha": "fe473b1aaf98c7cb66e7af429465425c9c7d9502",
+  "branch": "fix/groq-only",
+  "prompts": {},
+  "integrity": {"v":1,"commit":"fe473b1aaf98c7cb66e7af429465425c9c7d9502","tree":"52a85135412378ac6d928640cf97315c15b85b9e","files":{},"digest":"a32ac299f13a9ea2587fab47b22722411e4e57e322930c4a3f2813eaccb02bb4"}
+}
