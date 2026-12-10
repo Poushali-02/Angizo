@@ -79,12 +79,41 @@ def search_code(root: str, text: str, max_matches: int = MAX_MATCHES) -> list[di
     return search_any(root, [text], max_matches)
 
 
+_DEFINES = re.compile(r"^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?"
+                      r"(?:def|class|function|const|let|var|interface|type|enum)\b")
+
+
+def _words(text: str) -> str:
+    """"build_greeting", "buildGreeting" and "build-greeting" all as "buildgreeting"."""
+    return re.sub(r"[^a-z0-9]", "", text.lower())
+
+
+def relevance(path: str, terms: list[str], lines: list[dict]) -> float:
+    """How likely a file is to be the answer: its name matches a term, it defines one, and it
+    matches many of the terms, not just one many times."""
+    name = _words(Path(path).stem)
+    score = 0.0
+    for term in terms:
+        w = _words(term)
+        if w and (w in name or (len(name) >= 4 and name in w)):
+            score += 6
+    matched_terms = {m["term"] for m in lines}
+    score += 3 * len(matched_terms)
+    score += 2 * min(3, sum(1 for m in lines if _DEFINES.match(m["text"])))
+    score += min(10, len(lines)) * 0.2
+    return score
+
+
 def search_any(root: str, texts: list[str], max_matches: int = MAX_MATCHES) -> list[dict]:
-    """Lines containing any of `texts`, ranked as in search_code."""
+    """Lines containing any of `texts`: source code first, then tests, config and docs; within
+    each, the most relevant files first (relevance()); at most PER_FILE lines per file, with
+    definitions first."""
     if not root or not os.path.isdir(root):
         return []
-    found, seen = [], set()
-    for text in [t.strip() for t in texts if t and t.strip()][:5]:
+    terms = [t.strip() for t in texts if t and t.strip()][:5]
+    by_file: dict[str, list[dict]] = {}
+    seen = set()
+    for text in terms:
         matches = _git_grep(root, text)
         if matches is None:
             matches = _walk_grep(root, text)
@@ -92,20 +121,23 @@ def search_any(root: str, texts: list[str], max_matches: int = MAX_MATCHES) -> l
             key = (m["file"], m["line"])
             if key not in seen:
                 seen.add(key)
-                found.append(m)
-    found.sort(key=lambda m: (rank(m["file"]), m["file"], m["line"]))
-    shown, per_file = [], {}
-    for m in found:
-        if per_file.get(m["file"], 0) < PER_FILE:
-            per_file[m["file"]] = per_file.get(m["file"], 0) + 1
-            shown.append(m)
+                by_file.setdefault(m["file"], []).append({**m, "term": text})
+    order = sorted(by_file, key=lambda f: (rank(f), -relevance(f, terms, by_file[f]), f))
+    shown = []
+    for f in order:
+        lines = sorted(by_file[f], key=lambda m: (not _DEFINES.match(m["text"]), m["line"]))[:PER_FILE]
+        shown += [{k: v for k, v in m.items() if k != "term"} for m in lines]
     return shown[:max_matches]
 
 
 def other_files(root: str, texts: list[str], shown: list[dict]) -> list[str]:
-    """Files that also matched but didn't make the list (so the model knows they exist)."""
-    files = {m["file"] for m in search_any(root, texts, max_matches=10_000)}
-    return sorted(files - {m["file"] for m in shown}, key=lambda f: (rank(f), f))
+    """Files that also matched but didn't make the list, most relevant first (so the model knows they exist)."""
+    listed = {m["file"] for m in shown}
+    ordered = []
+    for m in search_any(root, texts, max_matches=10_000):
+        if m["file"] not in listed and m["file"] not in ordered:
+            ordered.append(m["file"])
+    return ordered
 
 
 def _git_grep(root: str, text: str) -> Optional[list[dict]]:

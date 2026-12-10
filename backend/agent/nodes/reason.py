@@ -105,9 +105,11 @@ async def _answer_about_code(state: AgentState, transcript: str, tool_calls: lis
     if planned and planned.strip().lower() != transcript.strip().lower():
         question = f"{transcript} (that is: {planned})"
     bridge = editor_bridge.bridges.get(state.get("session_id"))
+    # The editor as it is now, with the function around the cursor (asked for only now)
+    editor = (await bridge.current()) if bridge else None
     result = await code_agent.answer(
         question, root, diff_intelligence.chat,
-        editor=state.get("editor") or (bridge.context if bridge else None),
+        editor=editor or state.get("editor"),
         memory=state.get("memory", ""),
         find_symbol=bridge.symbols if bridge else None,
     )

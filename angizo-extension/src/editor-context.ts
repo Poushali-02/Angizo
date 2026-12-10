@@ -6,9 +6,9 @@
  * (backend/tools/editor_bridge.py, backend/tools/code_agent.py):
  *
  *   {"type": "editor_context", "file": "backend/api/ws.py", "language": "python", "line": 120,
- *    "symbol": "handle_voice_transcript", "around": "105: ...\n106: ...", "selection": "...",
+ *    "around": "105: ...\n106: ...", "selection": "...",
  *    "diagnostics": [{"line": 42, "severity": "error", "message": "..."}], "dirty": false,
- *    "can": ["symbols"]}
+ *    "can": ["symbols", "context"]}
  *
  * Sent at most every DEBOUNCE_MS while the cursor moves or the file changes, and once on every
  * connection. A secrets file (.env and the like) is named, never its content.
@@ -16,6 +16,10 @@
  * It also answers the backend's questions about the code from VS Code's language servers:
  *   <- {"type": "editor_request", "id": 7, "op": "symbols", "query": "match_wake"}
  *   -> {"type": "editor_response", "id": 7, "result": [{"name", "kind", "file", "line", "container"}]}
+ *   <- {"type": "editor_request", "id": 8, "op": "context"}
+ *   -> {"type": "editor_response", "id": 8, "result": {...the snapshot, with "symbol": "VoiceRouter.negotiate"}}
+ * The function around the cursor ("symbol") is only looked up when the backend asks (a question
+ * is being answered): asking the language server after every keystroke delayed its own errors.
  */
 
 import * as path from "path";
@@ -69,9 +73,9 @@ export class EditorContext implements vscode.Disposable {
     this.ws.notify(await this.snapshot());
   }
 
-  /** The editor state, as the backend wants it. */
-  async snapshot(): Promise<Record<string, unknown>> {
-    const base: Record<string, unknown> = { type: "editor_context", can: ["symbols"] };
+  /** The editor state, as the backend wants it; withSymbol adds the function around the cursor. */
+  async snapshot(withSymbol = false): Promise<Record<string, unknown>> {
+    const base: Record<string, unknown> = { type: "editor_context", can: ["symbols", "context"] };
     const editor = vscode.window.activeTextEditor;
     if (!editor || editor.document.uri.scheme !== "file") return base;
     const doc = editor.document;
@@ -98,7 +102,7 @@ export class EditorContext implements vscode.Disposable {
       file,
       language: doc.languageId,
       line: cursor.line + 1,
-      symbol: await this.enclosingSymbol(doc, cursor),
+      ...(withSymbol ? { symbol: await this.enclosingSymbol(doc, cursor) } : {}),
       around: around.join("\n"),
       selection: editor.selection.isEmpty ? "" : doc.getText(editor.selection).slice(0, MAX_SELECTION),
       diagnostics,
@@ -131,7 +135,10 @@ export class EditorContext implements vscode.Disposable {
   /** An editor_request from the backend. */
   private async answer(m: { id?: number; op?: string; query?: string }): Promise<void> {
     let result: unknown = null;
-    if (m.op === "symbols" && m.query) {
+    if (m.op === "context") {
+      const { type: _type, can: _can, ...state } = await this.snapshot(true);
+      result = state;
+    } else if (m.op === "symbols" && m.query) {
       const found = (await withTimeout(
         vscode.commands.executeCommand<vscode.SymbolInformation[]>("vscode.executeWorkspaceSymbolProvider", m.query),
         SYMBOL_TIMEOUT_MS

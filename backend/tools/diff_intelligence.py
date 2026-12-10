@@ -38,6 +38,7 @@ class DiffIntelligence:
         # The last 500 calls: model, HTTP status, seconds, tokens, whether it was a fallback.
         # Read by evals/measure.py; cheap enough to keep in production for debugging.
         self.calls: deque = deque(maxlen=500)
+        self.waited_s = 0.0  # total time spent waiting out rate limits (the code agent's time budget skips it)
 
     def _get_client(self) -> httpx.AsyncClient:
         """
@@ -90,6 +91,7 @@ class DiffIntelligence:
                     wait = _retry_after_seconds(res.headers, cap=65.0 if self.patient else MAX_RATE_LIMIT_WAIT_S)
                     logger.warning(f"[Groq] Rate limited; retrying {model} in {wait:.1f}s")
                     await asyncio.sleep(wait)
+                    self.waited_s += wait
                 payload = {
                     "model": model,
                     "messages": messages,

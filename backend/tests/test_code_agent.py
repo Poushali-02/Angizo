@@ -273,3 +273,104 @@ def test_giving_up_after_one_search_gets_one_more_try(project):
     result = asyncio.run(code_agent.answer("how many messages are queued?", str(project), chat))
     assert result.text == "In view.ts, line 1, MAX QUEUED is 100."
     assert "Don't give up yet" in sent[2][-1]["content"]
+
+
+# ── Relevance, reading before answering, and rate-limit waits ────────────────
+
+def test_the_file_named_after_the_search_comes_first(tmp_path):
+    """Many files mention "push"; the one called git_tool.py that defines push comes first,
+    not whichever is first in the alphabet."""
+    (tmp_path / "a_notes.py").write_text("# push the user to answer\nPUSH_HINT = 'push'\n", encoding="utf-8")
+    (tmp_path / "b_view.py").write_text("def render():\n    return 'push button'\n", encoding="utf-8")
+    (tmp_path / "git_tool.py").write_text("class GitTool:\n    def push(self):\n        return 'git push'\n",
+                                          encoding="utf-8")
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    hits = code_search.search_any(str(tmp_path), ["git_push", "push", "git"])
+    assert hits[0]["file"] == "git_tool.py"
+    assert hits[0]["text"].startswith(("class GitTool", "def push"))  # definitions first within a file
+
+
+def test_answering_from_search_lines_alone_is_asked_to_read_first(project):
+    replies = [
+        {"tool_calls": [{"id": "a", "function": {"name": "search_code", "arguments": '{"any_of": ["match_wake"]}'}}]},
+        {"content": "It is in wake.py."},
+        {"tool_calls": [{"id": "b", "function": {"name": "read_file",
+                                                  "arguments": '{"path": "backend/wake.py", "start": 4}'}}]},
+        {"content": "In wake.py, line 4, match_wake returns the words after Hey Angizo."},
+    ]
+    sent = []
+
+    async def chat(messages, tools=None, tool_choice="auto"):
+        sent.append([dict(m) for m in messages])
+        return replies.pop(0)
+
+    result = asyncio.run(code_agent.answer("where is the wake phrase matched?", str(project), chat))
+    assert [s.action for s in result.steps] == ["search_code", "read_file"]
+    assert "read the lines" in sent[2][-1]["content"]
+    assert result.text.startswith("In wake.py, line 4")
+
+
+def test_the_editor_showing_the_code_needs_no_extra_read(project):
+    replies = [
+        {"tool_calls": [{"id": "a", "function": {"name": "search_code", "arguments": '{"any_of": ["match_wake"]}'}}]},
+        {"content": "It returns the words after the name."},
+    ]
+
+    async def chat(messages, tools=None, tool_choice="auto"):
+        return replies.pop(0)
+
+    editor = {"file": "backend/wake.py", "line": 6, "around": "4: def match_wake(transcript: str):"}
+    result = asyncio.run(code_agent.answer("what does this do?", str(project), chat, editor=editor))
+    assert result.text == "It returns the words after the name."
+
+
+def test_waiting_out_a_rate_limit_does_not_use_up_the_time_budget(project, monkeypatch):
+    waited = {"s": 0.0}
+    monkeypatch.setattr(code_agent, "_waited", lambda: waited["s"])
+    replies = [
+        {"tool_calls": [{"id": "a", "function": {"name": "search_code", "arguments": '{"any_of": ["match_wake"]}'}}]},
+        {"tool_calls": [{"id": "b", "function": {"name": "read_file", "arguments": '{"path": "backend/wake.py"}'}}]},
+        {"content": "In wake.py, line 4."},
+    ]
+    clock = {"t": 1000.0}
+    monkeypatch.setattr(code_agent.time, "monotonic", lambda: clock["t"])
+
+    async def chat(messages, tools=None, tool_choice="auto"):
+        clock["t"] += 40.0     # each call "takes" 40 s...
+        waited["s"] += 39.5    # ...of which 39.5 s was waiting for Groq's per-minute limit
+        return replies.pop(0)
+
+    result = asyncio.run(code_agent.answer("q", str(project), chat, time_budget_s=15))
+    assert [s.action for s in result.steps] == ["search_code", "read_file"]  # it kept looking
+    assert result.text == "In wake.py, line 4."
+
+
+def test_the_function_around_the_cursor_is_asked_for_only_when_a_question_comes():
+    sent = []
+
+    async def run():
+        bridge = EditorBridge(lambda m: _record(sent, m))
+        bridge.update({"type": "editor_context", "file": "src/view.ts", "line": 4, "around": "4: refresh(): void {}",
+                       "can": ["symbols", "context"]})
+        assert sent == []  # nothing asked while the user just types
+        task = asyncio.create_task(bridge.current())
+        await asyncio.sleep(0.01)
+        bridge.answered({"type": "editor_response", "id": sent[0]["id"], "result": {
+            "file": "src/view.ts", "line": 4, "symbol": "VoiceAgreement.refresh", "around": "4: refresh(): void {}"}})
+        return await task
+
+    context = asyncio.run(run())
+    assert sent == [{"type": "editor_request", "id": 1, "op": "context"}]
+    assert context["symbol"] == "VoiceAgreement.refresh"
+
+
+def test_without_an_answer_the_last_editor_state_is_used():
+    async def run():
+        bridge = EditorBridge(lambda m: _record([], m))
+        bridge.update({"file": "a.py", "line": 2, "can": ["symbols", "context"]})
+        old = await bridge.current(timeout=0.05)
+        bridge.update({"file": "b.py", "line": 9, "can": ["symbols"]})  # an older window: can't be asked
+        return old, await bridge.current()
+
+    old, older_window = asyncio.run(run())
+    assert old == {"file": "a.py", "line": 2} and older_window == {"file": "b.py", "line": 9}

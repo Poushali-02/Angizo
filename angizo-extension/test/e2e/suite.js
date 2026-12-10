@@ -69,13 +69,21 @@ exports.run = async function run() {
       && m.line === 1, 10000);
     assert.ok(msg.around.startsWith("1: const ok = 1;"), msg.around);
     assert.strictEqual(msg.language, "typescript");
-    assert.deepStrictEqual(msg.can, ["symbols"]);
+    assert.deepStrictEqual(msg.can, ["symbols", "context"]);
+    assert.ok(!("symbol" in msg), "the language server is not asked on every change");
   });
 
   await check("it answers the backend's symbol lookups from VS Code's language servers", async () => {
     const msg = await waitFor("editor_response", (m) => m.type === "editor_response" && m.id === 1, 10000);
     assert.ok(Array.isArray(msg.result), JSON.stringify(msg.result));
     console.log("[e2e] symbols for 'ok': " + JSON.stringify(msg.result));
+  });
+
+  await check("asked for the context, it adds the function around the cursor", async () => {
+    const msg = await waitFor("editor_response 2", (m) => m.type === "editor_response" && m.id === 2, 10000);
+    assert.strictEqual(msg.result.file, "sample.ts");
+    assert.strictEqual(typeof msg.result.symbol, "string");
+    console.log("[e2e] symbol at the cursor: " + JSON.stringify(msg.result.symbol));
   });
 
   await check("the forget-memory command is there", async () => {

@@ -71,6 +71,7 @@ function startFakeBackend(logFile) {
         if (msg.type === "editor_context" && msg.file === "sample.ts" && !socket.askedSymbols) {
           socket.askedSymbols = true; // ask the window once, as the code agent would
           reply({ type: "editor_request", id: 1, op: "symbols", query: "ok" });
+          reply({ type: "editor_request", id: 2, op: "context" }); // as when a code question is asked
         } else if (msg.type === "hello") {
           reply({ type: "hello_ack", protocol: 2, voice: msg.voice === "panel" ? "panel" : "backend", reason: "fake backend" });
         } else if (msg.type === "set_workspace") {

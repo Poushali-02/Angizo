@@ -31,7 +31,7 @@ logger = logging.getLogger("angizo.code_agent")
 
 MAX_STEPS = 4             # rounds of looking before it must answer (keeps a spoken reply quick)
 MAX_CALLS_PER_STEP = 3    # tool calls the model may make at once
-TIME_BUDGET_S = 15.0      # stop looking after this, and answer with what it has
+TIME_BUDGET_S = 15.0      # stop looking after this much working time (waits for rate limits don't count)
 RESULT_CHARS = 1800       # one tool result, at most (every call resends them all; free Groq allows 8,000 tokens a minute)
 DEFAULT_READ_LINES = 50   # lines read when the model gives no end
 GAVE_UP = re.compile(r"\b(could ?n[o']?t|can ?n[o']?t|unable to|did ?n[o']?t) (find|locate|see)\b", re.I)
@@ -167,6 +167,11 @@ async def _run_tool(name: str, args: dict, root: str, find_symbol: Optional[Symb
     return f"There is no tool called {name}.", []
 
 
+def _waited() -> float:
+    from tools.diff_intelligence import diff_intelligence
+    return getattr(diff_intelligence, "waited_s", 0.0)
+
+
 def _spoken(text: str) -> str:
     """The answer as plain spoken text: no markdown, and match_wake read as "match wake"."""
     text = re.sub(r"```.*?```", " ", text or "", flags=re.S)
@@ -180,6 +185,11 @@ async def answer(question: str, root: str, chat: Chat, editor: Optional[dict] = 
                  time_budget_s: float = TIME_BUDGET_S) -> CodeAnswer:
     """Look at the code as needed, then answer `question` in two spoken sentences."""
     started = time.monotonic()
+    waited_at_start = _waited()
+
+    def working_time() -> float:
+        return time.monotonic() - started - (_waited() - waited_at_start)
+
     messages = [{"role": "system", "content": SYSTEM},
                 {"role": "user", "content": _first_message(question, editor, memory)}]
     steps: list[Step] = []
@@ -187,7 +197,7 @@ async def answer(question: str, root: str, chat: Chat, editor: Optional[dict] = 
     pushed = False
 
     for round_number in range(max_steps):
-        if time.monotonic() - started > time_budget_s:
+        if working_time() > time_budget_s:
             break
         reply = await chat(messages, tools=TOOLS, tool_choice="auto")
         if (reply or {}).get("error"):  # a malformed tool call from the model: ask once more
@@ -197,12 +207,20 @@ async def answer(question: str, root: str, chat: Chat, editor: Optional[dict] = 
         if not calls:
             text = _spoken((reply or {}).get("content") or "")
             searches = sum(1 for s in steps if s.action in ("search_code", "find_symbol"))
-            if text and GAVE_UP.search(text) and searches < 2 and round_number < max_steps - 1 and not pushed:
-                # Giving up after one look: ask for another try with different names, once
-                pushed = True
+            read = any(s.action == "read_file" for s in steps)
+            nudge = ""
+            if text and GAVE_UP.search(text) and searches < 2:
+                # Giving up after one look: another try with different names
+                nudge = ("Don't give up yet: search again with different names the code would use "
+                         "(constants, function names, snake_case guesses).")
+            elif text and searches and not read and not (editor or {}).get("around"):
+                # Answering from search lines alone: open the code first
+                nudge = ("Before answering, read the lines of the most likely file around the match "
+                         "(read_file), then answer from what the code says.")
+            if nudge and not pushed and round_number < max_steps - 1:
+                pushed = True  # once per question
                 messages.append({"role": "assistant", "content": reply.get("content") or ""})
-                messages.append({"role": "user", "content": "Don't give up yet: search again with different "
-                                 "names the code would use (constants, function names, snake_case guesses)."})
+                messages.append({"role": "user", "content": nudge})
                 continue
             if text:
                 return CodeAnswer(text, steps, files, time.monotonic() - started)
