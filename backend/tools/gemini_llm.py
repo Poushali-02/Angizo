@@ -38,8 +38,8 @@ class GeminiLLM:
         automatically falls back to Groq LLM.
         """
         if self.api_key:
-            url = f"{self.endpoint}?key={self.api_key}"
-            headers = {"Content-Type": "application/json"}
+            url = self.endpoint  # the key goes in a header, never the URL (URLs end up in logs)
+            headers = {"Content-Type": "application/json", "x-goog-api-key": self.api_key}
             payload = {
                 "contents": [
                     {

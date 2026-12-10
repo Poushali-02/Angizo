@@ -2,6 +2,11 @@
 
 All notable changes to Angizo, newest first. Each entry names the branch it came from; all are merged into `main` through pull requests.
 
+## 2026-12-11: API keys out of the log (branch `fix/keys-out-of-logs`)
+
+### Fixed
+- **The backend log printed the Gemini API key.** The key was sent in the request URL, and httpx logs every request URL at INFO. The key now goes in the `x-goog-api-key` header, and httpx/httpcore log only warnings. Test: `backend/tests/test_no_keys_in_logs.py`. Anyone who shared a backend log from before this fix should rotate their Gemini key.
+
 ## 2026-12-10: Agentic code search, with the editor's context (branch `feat/agentic-code-search`, extension 0.5.0)
 
 ### Changed
