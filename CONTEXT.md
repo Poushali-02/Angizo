@@ -1,6 +1,13 @@
 # CONTEXT.md: Angizo for coding agents
 
-Read this before changing anything in this repository. It's written for an AI coding agent (Antigravity, Claude Code, Copilot) and for the person directing it. For setup and demos see `HANDOVER.md`; for every past change see `CHANGELOG.md`; for the current big task see `docs/ONE_CLICK_SETUP.md`.
+Read this before changing anything in this repository. It's written for an AI coding agent (Antigravity, Claude Code, Copilot) and for the person directing it. Other docs:
+- `docs/HOW_ANGIZO_WORKS.md`: every feature, and how to use it in VS Code.
+- `HANDOVER.md`: setup, demos, tests.
+- `CHANGELOG.md`: every past change.
+- `docs/ONE_CLICK_SETUP.md`: the hosted plan, the microphone, the tasks.
+- `README.md`: the map of all docs.
+
+**Keep these up to date as you work.** Every pull request adds a `CHANGELOG.md` entry. A change to what users can do also updates `docs/HOW_ANGIZO_WORKS.md`. A change to setup updates `HANDOVER.md`. A change to the plan or a finished task updates `docs/ONE_CLICK_SETUP.md` and the "Current state" and "Open work" sections below.
 
 ## What Angizo is
 
@@ -27,7 +34,7 @@ Cloud APIs: Groq (LLM: openai/gpt-oss-120b, fallback gpt-oss-20b)
             Speko router (speech to text, text to speech, wake word), Sarvam and ElevenLabs (voice)
 ```
 
-Why the backend is local, not a server: it needs the user's mic, speaker, git repository and files. See `docs/ONE_CLICK_SETUP.md`, section 1.
+Why the backend is local today: it needs the user's mic, speaker, git repository and files. **The decided future is hosted:** the agent moves to our server, and the mic, speaker, git and file reading move into the extension. See `docs/ONE_CLICK_SETUP.md`.
 
 ## Where things are
 
@@ -72,7 +79,7 @@ Why the backend is local, not a server: it needs the user's mic, speaker, git re
 
 ## Open work, roughly in order
 
-1. **One-click setup** (`docs/ONE_CLICK_SETUP.md`): keys in VS Code's SecretStorage, the extension starts the backend itself, and the backend is shipped as one executable per OS. This is what stands between Angizo and real users.
+1. **The hosted version** (`docs/ONE_CLICK_SETUP.md`, section 4): first check whether the panel can record the mic, then audio and the local tools move into the extension, the service gets sign-in and per-user memory, then BYOK, privacy and opt-in usage events, and a Marketplace release.
 2. **Faster code answers:** fewer rounds when the first read already answers. Rerun the evaluation after each change.
 3. **Better "behaviour" answers:** 64% correct, the weakest group.
 4. **Transcription quality:** Speko keyword hints (git words, the project's names).

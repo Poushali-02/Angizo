@@ -13,6 +13,23 @@
 
 ---
 
+## 📚 Documentation: start here
+
+| If you want to… | Read |
+|---|---|
+| Know what Angizo does today and how to use it in VS Code | [docs/HOW_ANGIZO_WORKS.md](docs/HOW_ANGIZO_WORKS.md) |
+| Set it up, run it, demo it safely, run the tests | [HANDOVER.md](HANDOVER.md) |
+| Work on it with a coding agent (Antigravity, Claude Code): the parts, file map and rules | [CONTEXT.md](CONTEXT.md) |
+| Know where it's going: the hosted plan, the microphone, the tasks | [docs/ONE_CLICK_SETUP.md](docs/ONE_CLICK_SETUP.md) |
+| See every change, newest first, with what was and wasn't tested | [CHANGELOG.md](CHANGELOG.md) |
+| See the API keys it needs | [backend/.env.example](backend/.env.example) |
+| See how well code questions are answered | [reports/code_search_eval.md](reports/code_search_eval.md) |
+| Record or give a demo | [docs/DEMO.md](docs/DEMO.md) |
+
+Older design notes (`TECH_DES.md`, `DEPLOY.md`, `STREAM.md`, `architecture_diagram.md`) describe earlier versions in places, for example "Llama 3.3" where the model is now `openai/gpt-oss-120b`. Where they disagree with the code or `CHANGELOG.md`, trust the code.
+
+---
+
 ## 📌 Executive Overview
 
 Standard IDE screen readers (NVDA, JAWS, VoiceOver) suffer from severe limitations when interacting with modern AI developer tools. When **GitHub Copilot** generates code, or when complex Git diffs and runtime errors occur, screen readers either stay completely silent ("dead air") or read raw diff punctuation character-by-character (`+`, `-`, `{`, `}`), creating cognitive overload.
@@ -141,7 +158,7 @@ angizo/
 │   │   ├── ws.py                     # Main WebSocket server & OS sounddevice mic recorder
 │   │   └── rest.py                   # REST health endpoint
 │   ├── tools/
-│   │   ├── diff_intelligence.py       # Groq/Gemini LLM diff analysis & observer summaries
+│   │   ├── diff_intelligence.py       # Groq LLM diff analysis & observer summaries
 │   │   ├── git_tool.py                # GitPython wrapper
 │   │   ├── code_agent.py              # Answers code questions: a capped tool-calling loop
 │   │   ├── code_search.py             # Its tools: search_code, read_file, find_symbol
@@ -150,7 +167,7 @@ angizo/
 │   │   ├── sarvam_stt.py              # Sarvam AI STT integration
 │   │   ├── sarvam_tts.py              # Sarvam AI TTS filler audio
 │   │   ├── elevenlabs_tts.py          # ElevenLabs TTS primary voice
-│   │   └── gemini_llm.py              # Google Gemini LLM fallback
+│   │   └── gemini_llm.py              # Planner and spoken reasoning (Groq; old name kept)
 │   ├── config.py                     # Environment variable config
 │   ├── main.py                       # FastAPI application entry point
 │   ├── .env                          # API keys & server configuration
@@ -313,14 +330,14 @@ uv pip install -r requirements-dev.txt   # or: pip install -r requirements-dev.t
 python -m pytest
 ```
 
-The LLM (Groq/Gemini) and the voices (Sarvam/ElevenLabs) are replaced by fakes, and every git command runs in a throwaway repository. `ANGIZO_SKIP_DOTENV=1` is set by the tests so `backend/.env` is never read.
+The LLM (Groq) and the voices (Sarvam/ElevenLabs) are replaced by fakes, and every git command runs in a throwaway repository. `ANGIZO_SKIP_DOTENV=1` is set by the tests so `backend/.env` is never read.
 
 | File | What it proves |
 |---|---|
 | `tests/test_git_tool.py` | Status finds modified, staged and untracked files but never `.gitignore`d ones; a commit contains exactly the approved files, never files that appeared later; deletions, empty commits and repos without commits are handled |
 | `tests/test_agent_graph.py` | Read-only commands never ask; commit and push stop for confirmation and change nothing; "yes" commits the exact message and files that were read out; empty or broken LLM plans fall back to rules; unknown tools are skipped |
 | `tests/test_ws_api.py` | The WebSocket API end to end: Alt+Y commits, Alt+N cancels, a new command drops a pending commit, gibberish and null bytes are rejected, syntax/runtime/Copilot/new-file events are narrated, spoken yes/no match whole words ("look" is not "ok") |
-| `tests/test_tools.py` | `.env` files never reach the LLM; the code index refreshes; a rejected Gemini key is dropped; Sarvam caching, key rotation on 429, bulbul v3 → v2 fallback and the ElevenLabs fallback |
+| `tests/test_tools.py` | `.env` files never reach the LLM; the code index refreshes; Gemini is never called; Sarvam caching, key rotation on 429, bulbul v3 → v2 fallback and the ElevenLabs fallback |
 
 ### VS Code extension: end-to-end
 

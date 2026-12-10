@@ -6,6 +6,21 @@ All notable changes to Angizo, newest first. Each entry names the branch it came
 
 ### Changed
 - **Gemini is no longer called.** Planning and spoken reasoning use Groq (`openai/gpt-oss-120b`) only. `gemini-2.0-flash` is retired (404), and the newer models offered to the key were too slow for a voice assistant on 2026-12-11 (one "Say OK" each): `gemini-3.5-flash-lite` 7.5-21 s, `gemini-3.5-flash` 9 s then 503 "high demand", `gemini-3.8-flash` and `gemini-flash-latest` no answer within 40-60 s. Groq plans in 0.5-2 s. `GEMINI_API_KEY` and `GEMINI_MODEL` are gone from the config and the docs; one in `.env` is ignored. The module keeps its name, `tools/gemini_llm.py`, so imports stay put.
+## 2026-12-11: The hosted plan, the microphone, and a guide to Angizo today (branch `docs/hosted-plan-and-guide`)
+
+### Added
+- **`docs/HOW_ANGIZO_WORKS.md`**: every current feature (manual stream, observer, terminal crashes, git by voice, code questions, hands-free, memory, Stop, the panel and the cat), how to use it in VS Code, all shortcuts, commands and settings, and the known limits.
+- **`README.md` "Documentation: start here"**: a map of all docs, with a note that the older design notes are out of date in places.
+
+### Changed
+- **`docs/ONE_CLICK_SETUP.md` is now the hosted plan.** Decision: Angizo's future is a hosted service (sign-in, BYOK as a setting, opt-in usage events to improve it). It covers:
+  - what moves to the server (the agent) and what moves into the extension (mic, speaker, git, reading files), using the `editor_request` pattern that already exists;
+  - accounts, privacy and latency;
+  - **the microphone:** the six problems already solved (panel can't record, quiet mics, slow transcription, other apps' calls, the key over Brave, two windows);
+  - six options for recording in the hosted design, with a recommendation (re-test the panel first, else a small audio helper program);
+  - seven tasks with "done when" checks;
+  - the bundled-executable plan, kept as a short-term option.
+- `CONTEXT.md` and `HANDOVER.md` point to the new docs. `CONTEXT.md` asks every pull request to keep the changelog, the guide, the setup and the plan up to date.
 
 ## 2026-12-11: One-click setup plan and CONTEXT.md (branch `docs/setup-plan-and-context`)
 
