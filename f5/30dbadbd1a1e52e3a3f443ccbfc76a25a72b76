@@ -1,0 +1,9 @@
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "autter_version": "3.9.1",
+  "base_commit_sha": "f530dbadbd1a1e52e3a3f443ccbfc76a25a72b76",
+  "branch": "feat/agentic-code-search",
+  "prompts": {},
+  "integrity": {"v":1,"commit":"f530dbadbd1a1e52e3a3f443ccbfc76a25a72b76","tree":"1be47a5fe101091fdba880429aba09364baa594f","files":{},"digest":"6de2781ba0c1468c7d1956c2c71a6125d0f111fa7c45ed30c76d53cbb07dd907"}
+}
