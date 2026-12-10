@@ -1,105 +1,125 @@
-# Making Angizo easy to install (one-click setup)
+# Shipping Angizo: the hosted plan
 
-**Goal:** someone installs the Angizo extension in VS Code, pastes their API keys once, and Angizo talks to them. No Python, no terminal, no `pip install`, no `.env` file.
+**Decision (2026-12-11): Angizo's future is a hosted service.** Users install the extension from the VS Code Marketplace, sign in, and talk to it. They don't install Python or run anything themselves. Bringing their own API key (BYOK) is a setting, not a requirement. With the user's consent, we learn from how it's used.
 
-**Today:** they clone the repo, install Python, create a virtual environment, `pip install -r requirements.txt`, write `backend/.env` by hand, run `python main.py` in a terminal, and keep that terminal open. Almost nobody outside the team will do that.
+This document explains why the backend runs on the user's computer today, what has to move where, how the microphone works (the hardest part), and the work as tasks.
+
+- Current features and how to use them: `docs/HOW_ANGIZO_WORKS.md`
+- Rules for working in this repository: `CONTEXT.md`
 
 ---
 
-## 1. Why does Angizo have a backend on the user's computer?
+## 1. Why the backend runs on the user's computer today
 
-Most VS Code extensions are one of two kinds:
+The backend is Python (FastAPI + LangGraph). Besides the agent, it does things that only work on the user's own computer:
 
-| Kind | Example | Where the work happens | Accounts? |
-|---|---|---|---|
-| Everything in the extension, user brings an API key | Cline, Continue | Inside VS Code (TypeScript). The extension calls the AI provider directly with the user's key. | No |
-| Extension plus the company's cloud service | GitHub Copilot | Small extension in VS Code. The AI runs on the company's servers. | Yes (a GitHub account) |
-
-Neither kind asks the user to run a server themselves. Angizo does, because its "brain" was written in Python (FastAPI + LangGraph) and that Python code also does things that **only work on the user's own computer**:
-
-| Part | File | Why it can't run in the cloud |
+| Part | File | Why it can't simply move to a server |
 |---|---|---|
-| Recording the microphone | `backend/api/ws.py`, `backend/tools/vad.py` (sounddevice) | A server can't hear the user's mic. |
-| Playing Angizo's voice and beeps | `backend/tools/voice_out.py` | A server can't play on the user's speaker. |
-| Stepping aside when another app uses the mic | `backend/tools/mic_users.py` (Windows) | Reads the user's own audio devices. |
-| Git: status, diff, commit, push, pull | `backend/tools/git_tool.py` | Runs on the user's repository, with their git credentials. |
-| Reading code to answer questions | `backend/tools/code_search.py` | The code is on the user's disk. |
-| Memory of past conversations | `backend/tools/memory.py` (`~/.angizo/memory.db`) | Private, per user, kept on their machine. |
-| Wake word ("Hey Angizo", local engine) | `backend/tools/wake.py` | Listens to the mic all the time. |
+| Recording the microphone | `backend/api/ws.py` (`record_backend_audio`), `backend/tools/vad.py` | A server can't hear the user's mic |
+| Playing the voice and beeps | `backend/tools/voice_out.py` | A server can't play on the user's speaker |
+| Stepping aside when another app uses the mic | `backend/tools/mic_users.py` (Windows) | Reads the user's audio devices |
+| Git: status, diff, commit, push, pull | `backend/tools/git_tool.py` | Runs on the user's repository, with their git credentials |
+| Reading code to answer questions | `backend/tools/code_search.py` | The code is on the user's disk |
+| Memory | `backend/tools/memory.py` (`~/.angizo/memory.db`) | Kept on the user's machine today |
 
-The parts that are **already in the cloud** are only the AI calls: Groq (thinking), Speko / Sarvam / ElevenLabs (speech to text and text to speech). The backend just calls their APIs with the user's keys.
+Only the AI calls are in the cloud today: Groq for thinking, and Speko / Sarvam / ElevenLabs for listening and speaking.
 
-So "move the backend to a server" doesn't work by itself: the mic, the speaker and git would still have to run on the user's computer. A hosted service only makes sense if those parts are first moved into the extension (option B below).
-
----
-
-## 2. The options
-
-### Option A (recommended now): ship the backend as a ready-made program that the extension starts by itself
-
-The same Python backend, built into **one executable file per OS** (for example with PyInstaller), so the user never installs Python.
-
-1. The user installs the extension.
-2. First run: the extension asks "Download Angizo's voice engine (about N MB)?" and downloads the right file for their OS from GitHub Releases. It checks the file's SHA-256 against the value published with the release.
-3. The extension asks for the API keys once (Groq, Sarvam, optionally ElevenLabs and Speko) and keeps them in VS Code's **SecretStorage** (the OS keychain), not in a file.
-4. The extension starts the backend as a hidden child process, passing the keys as **environment variables**. `backend/config.py` already reads the environment before `.env`, so no backend change is needed for keys.
-5. The extension waits for `GET /health` (`backend/api/rest.py`) and then connects as it does today. It stops the backend when VS Code closes.
-
-- **Good:** no rewrite. Everything that works today keeps working. Users bring their own keys, so there are no accounts and no AI bill for us.
-- **Costs and risks:**
-  - The file is large, because numpy, langgraph and sounddevice are bundled. Measure it; don't guess.
-  - Each OS needs its own build: CI jobs on Windows, macOS and Linux.
-  - Windows Defender and macOS Gatekeeper may warn about unsigned executables. Code signing costs money.
-  - macOS needs microphone permission for the executable. Test this on a real Mac.
-  - The floating cat (`angizo-extension/overlay/cat_overlay.py`) also needs Python with Tk. Either build it into the same executable (for example `angizo-engine cat ...`) or turn the cat off when no Python is found. It already turns off quietly in that case.
-
-### Option B (later, if Angizo becomes a product): extension does the local work, a hosted service does the AI
-
-- Move mic, speaker, git, code reading and memory into the extension (TypeScript).
-- Move the agent (LangGraph planner, code agent) to a server that we host.
-- This is the Copilot model. It needs user accounts and login, a bill for everyone's AI usage, privacy rules (code snippets and transcripts leave the user's machine), and uptime. That's a big rewrite and a business decision, not a setup fix.
-
-### Option C: everything in the extension, no server at all (the Cline model)
-
-Rewrite the whole backend in TypeScript inside the extension. This is the cleanest for users, but it's the largest rewrite (LangGraph agent, voice routing, hands-free, memory), and recording from the mic is harder from a VS Code extension.
-
-**Recommendation:** do A now. It solves "nobody can install it" without touching how Angizo works. Revisit B only if there's a reason to host it (paying users, a team plan).
+So hosting means **splitting** the backend: the "brain" goes to our server, and the "hands, ears and mouth" move into the extension.
 
 ---
 
-## 3. Option A as tasks
+## 2. The hosted design
 
-Each task is one pull request on its own `feat/...` branch (see "How we work" in `HANDOVER.md`).
+```
+User's computer                                              Our server (hosted)
+┌──────────────────────────────────────────┐               ┌───────────────────────────────────────┐
+│ VS Code extension (TypeScript)            │  WebSocket    │ Angizo service (today's Python backend │
+│ - mic recording (see section 3)           │  over TLS     │   minus the local parts)               │
+│ - voice playback (panel or audio helper)  │ ◀───────────▶ │ - LangGraph agent, code agent          │
+│ - git, reading files, editor state        │  + sign-in    │ - calls Groq / speech APIs             │
+│ - runs what the server asks for, and      │    token      │ - accounts, memory per user            │
+│   answers (like editor_bridge does today) │               │ - usage events, feedback (opt-in)      │
+└──────────────────────────────────────────┘               └───────────────────────────────────────┘
+```
 
-1. **Keys in VS Code, not in `.env`.**
-   - Command `Angizo: Set API Keys` asks for each key (password input) and stores it with `context.secrets`.
-   - When the extension starts the backend, it passes the keys as environment variables.
-   - Done when: a fresh machine with no `backend/.env` works after setting the keys in VS Code, and keys never appear in settings.json or logs.
-2. **The extension starts and stops the backend itself.**
-   - Today `angizo.startBackend` opens a terminal and types `python main.py` (`angizo-extension/src/extension.ts`, `startBackend`).
-   - Replace it with a hidden child process (`child_process.spawn`), wait for `/health`, and restart it once if it crashes.
-   - Write its output to an "Angizo backend" Output channel.
-   - Done when: opening VS Code is enough. Angizo greets you with no terminal open, and closing VS Code leaves no Python process behind.
-3. **Build the backend into one file per OS.**
-   - Add a PyInstaller spec for `backend/main.py`. Include the data files: sounds, cached phrases and whatever `tools/` loads at runtime. Find them by running the built file, not by guessing.
-   - Add a GitHub Actions workflow that builds it on `windows-latest`, `macos-latest` and `ubuntu-latest` when a tag like `engine-v0.1.0` is pushed. Upload the files and their SHA-256 to the GitHub Release.
-   - Done when: the built file starts on a machine with no Python, and `GET /health` answers.
-4. **Download on first run.**
-   - The extension finds the release asset for its OS and CPU and asks before downloading (show the size).
-   - It saves the file in `context.globalStorageUri`, checks the SHA-256, and only then runs it.
-   - Done when: the downloaded file runs, a corrupted download is refused, and a second start doesn't download again.
-5. **Development mode keeps working.**
-   - If `angizo.backendPath` is set, the extension runs that folder's Python (as today) instead of the downloaded file, so the team can still change backend code and see it at once.
-6. **Test on clean machines.**
-   - A Windows VM, a Mac and a Linux box with no Python. Install the VSIX, set keys, ask "what changed?".
-   - Write the time from install to the first spoken answer into `CHANGELOG.md`.
+**The server asks the extension to act.** This pattern already exists:
+- Today the backend sends `editor_request` (`op: "symbols"` or `"context"`) and the extension answers with `editor_response` (`backend/tools/editor_bridge.py`, `angizo-extension/src/editor-context.ts`).
+- The hosted version extends it to `git_status`, `git_diff`, `git_commit`, `git_push`, `git_pull`, `search_code`, `read_file`, `play_audio` and so on.
+- The agent's code hardly changes: its tools call the extension instead of local Python functions.
 
-**Not in scope:** accounts, a hosted server, the VS Code Marketplace listing (publishing needs a publisher account and the icon, README and licence checked).
+**What changes for users:**
+- Install from the Marketplace, then sign in. It works.
+- BYOK is a setting: their Groq or speech keys are stored in VS Code's SecretStorage and sent to our server per request, or used directly from the extension. Without BYOK, we pay for the AI and need usage limits per account.
+
+**What we take on:**
+- **Accounts and sign-in:** for example GitHub sign-in through VS Code's `authentication` API. Every user's memory and data are kept separate.
+- **Privacy:** code snippets, diffs and voice transcripts pass through our server. Our users are blind developers, and their voice and code are sensitive. We need:
+  - a privacy policy;
+  - nothing stored by default except what the feature needs (memory) and what the user opted into (usage events);
+  - respect for VS Code's telemetry setting (`vscode.env.isTelemetryEnabled`);
+  - a way to delete everything (today's "Forget" command, server-side).
+- **Running a server:** hosting costs, uptime, monitoring, a staging server, and no keys in logs (see `tests/test_no_keys_in_logs.py`).
+- **Latency:** audio and answers take one extra hop. Measure the time from the end of speech to the first audio, today and hosted.
+
+**Learning from usage (opt-in):**
+- Events such as: question type, time to answer, tools used, whether the user said "that's wrong", and commands Angizo didn't understand.
+- Never raw code or audio unless the user explicitly shares it.
+- Use it deliberately:
+  - turn wrong answers into new cases in `backend/evals/code_questions.json`;
+  - turn misheard words into keyword hints for transcription;
+  - turn unhandled requests into new features.
 
 ---
 
-## 4. Before you start
+## 3. The microphone
 
-- Read `CONTEXT.md` (project summary for your coding agent) and `HANDOVER.md` (setup, tests, how we work).
-- `DEPLOY.md` is older than this plan: its diagram still says "Groq LLaMA 3.3" (the model is now `openai/gpt-oss-120b`). Trust the code and `CHANGELOG.md` where they disagree.
-- Run the backend tests (`cd backend; .venv\Scripts\python -m pytest -q`) and the extension's end-to-end test (`cd angizo-extension; npm run test:e2e`) before and after each change. Both run in CI on every pull request.
+### How it works today, and the problems we solved
+
+1. **The panel can't use the microphone.** The first design recorded in the panel (a webview). VS Code's webviews run in a sandboxed iframe, and `navigator.mediaDevices.getUserMedia()` was blocked with a permissions-policy error (`TECH_DES.md`, section 3). **Solution:** record in the Python backend instead, straight from the OS microphone with `sounddevice` (16 kHz, 16-bit mono). This is why the backend must run on the user's computer today.
+2. **Quiet microphones were never heard.** On a real laptop mic, speech was below the fixed level used to detect talking (0.01), so every recording ended with "I didn't hear anything." **Solution:** speech now only has to be twice as loud as the room's noise, with a floor of 0.004, and `ANGIZO_MIC_DEVICE` picks a specific mic (`backend/tools/vad.py`).
+3. **Transcription was slow.** It waited for the whole recording before sending it. **Solution:** stream audio to Speko while the user talks, so the text arrives about 0.5–2 s after they stop (`LiveTranscriber`, `backend/tools/speko.py`).
+4. **Hands-free reacted to other apps' conversations.** "Hey Angizo" said on a call or to another voice assistant was taken as a command. **Solution:** on Windows, Angizo checks which other apps are taking sound from the mic (the same list the volume mixer shows, via `pycaw`) and steps aside while they do (`backend/tools/mic_users.py`). The registry record of mic use was tried first; it didn't change on Windows build 26300, so it isn't used.
+5. **The mic key did nothing while another app held the mic** (Brave, in a live test), and speech was dropped silently. **Solution:** a key press always records, whatever other apps do, and anything set aside is explained aloud: "I didn't act on that, because Brave is using the microphone…" (PR #11, `backend/api/handsfree.py`).
+6. **Two VS Code windows both answered "Hey Angizo".** **Solution:** only one window listens at a time.
+
+### Options for the hosted design
+
+The extension has to record the mic itself and stream it, either to our server or straight to the speech API. Check option 0 first: it's cheap and decides a lot.
+
+| # | Option | How | Good | Risks / work |
+|---|---|---|---|---|
+| 0 | **Re-test the webview** | A minimal extension whose panel calls `getUserMedia({audio: true})`, on the current VS Code, on Windows, macOS and Linux | If it works now, no helper is needed at all | It was blocked when we tried. Blind users need the panel to stay open (or hidden but alive) while listening. |
+| 1 | **Small audio helper program** (recommended) | A tiny native binary (for example Rust with `cpal`, or Go) shipped inside the extension per OS. The extension starts it; it streams 16 kHz PCM on stdout and plays audio from stdin. | Same approach as today's working Python recorder, but a few MB instead of a Python install. Also solves playback. | One build per OS/CPU in CI. Code signing. macOS asks for mic permission for the helper. |
+| 2 | **Local web page** | The extension serves a page on `http://localhost:<port>` and opens it in the user's browser. Browsers allow the mic on localhost (it counts as a secure context), and the page streams audio to the extension over a WebSocket. | No native code. Browsers handle permissions and devices well. | A browser tab must stay open: awkward, and hard for screen-reader users. Safari only treats the exact name `localhost` as secure. |
+| 3 | **Node audio module** | An npm package with a native recorder, loaded by the extension | Everything inside the extension | Native modules must match VS Code's Electron version and break on updates. Many npm recorders need SoX installed. Fragile. |
+| 4 | **Keep a slim local backend** | Today's Python backend cut down to mic, speaker and mic-users, packaged as one executable; the brain is hosted | Reuses working, tested code (all six fixes above) | It's still a local Python program: bigger download, antivirus warnings, two things to update |
+| 5 | **VS Code's speech API** | The proposed `speech` API (`registerSpeechProvider`) that VS Code Speech uses for Copilot Chat | Built into VS Code | It's a *proposed* API: extensions using proposed APIs can't be published on the Marketplace. Watch it, don't build on it. |
+
+**Recommendation:** run option 0 (half a day). If the webview works, use it. If not, build option 1, and keep option 4 as the fallback if the helper takes too long. Whichever is chosen must keep the six fixes above, and the tests in `test_vad.py`, `test_handsfree.py` and `test_mic_users.py` describe the behaviour to keep.
+
+---
+
+## 4. The work, as tasks
+
+Each task is one pull request on its own branch (`feat/...`), with a `CHANGELOG.md` entry. Roughly in order; tasks 1–3 can run in parallel.
+
+1. **Mic check (option 0).** Minimal extension + panel + `getUserMedia`, on Windows, macOS and Linux. Write the result into section 3 of this file. *Done when:* we know whether the webview can record.
+2. **Audio in the extension (option 1, 0 or 4).** Record, detect the end of speech, play audio, all from the extension. Port the six behaviours above. *Done when:* `Ctrl+Alt+Space` records and plays back with no Python running.
+3. **Local tools in the extension.** Git (status, diff, commit, push, pull; never force), code search and file reading (never `.env`), editor state. Exposed over the WebSocket as requests the server can make, like `editor_request` today. *Done when:* each tool has a test in the e2e suite (real VS Code, fake server).
+4. **The service.**
+   - Today's backend with local calls replaced by extension requests.
+   - Sign-in with a token checked on connect.
+   - Memory per user in a real database (Postgres) instead of `~/.angizo/memory.db`.
+   - Deployed to a staging server.
+   - *Done when:* the backend tests pass with a fake extension, and the staging server answers "what changed?" for a real VS Code.
+5. **Sign-in and BYOK in the extension.** VS Code `authentication` API; keys in `context.secrets`; a setting to choose between "use my keys" and "use Angizo's". *Done when:* a fresh VS Code signs in, and keys never appear in settings.json, logs or the server's database.
+6. **Privacy and usage events.** Privacy policy; opt-in that respects `vscode.env.isTelemetryEnabled`; a small event set (section 2); a "that was wrong" feedback command; "Forget" deletes server-side data too. *Done when:* with telemetry off, nothing is sent (tested).
+7. **Marketplace release.** Publisher account, icon, README for users, licence, version 1.0.0. *Done when:* a stranger installs it from the Marketplace and hears the greeting within two minutes.
+
+---
+
+## 5. Short-term option (if a demo is needed before the hosted version)
+
+Ship today's backend as one executable per OS (PyInstaller, built in CI). The extension downloads it on first use (asking first, checking its SHA-256), starts it as a hidden process with the keys from SecretStorage as environment variables (`backend/config.py` reads the environment before `.env`), and waits for `GET /health`.
+
+There's no rewrite and no server, but it's a large download, it may trigger antivirus warnings, and it gives no accounts or usage data. Only do this if the hosted version is months away and users are needed now.

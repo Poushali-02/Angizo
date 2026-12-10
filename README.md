@@ -13,6 +13,23 @@
 
 ---
 
+## 📚 Documentation: start here
+
+| If you want to… | Read |
+|---|---|
+| Know what Angizo does today and how to use it in VS Code | [docs/HOW_ANGIZO_WORKS.md](docs/HOW_ANGIZO_WORKS.md) |
+| Set it up, run it, demo it safely, run the tests | [HANDOVER.md](HANDOVER.md) |
+| Work on it with a coding agent (Antigravity, Claude Code): the parts, file map and rules | [CONTEXT.md](CONTEXT.md) |
+| Know where it's going: the hosted plan, the microphone, the tasks | [docs/ONE_CLICK_SETUP.md](docs/ONE_CLICK_SETUP.md) |
+| See every change, newest first, with what was and wasn't tested | [CHANGELOG.md](CHANGELOG.md) |
+| See the API keys it needs | [backend/.env.example](backend/.env.example) |
+| See how well code questions are answered | [reports/code_search_eval.md](reports/code_search_eval.md) |
+| Record or give a demo | [docs/DEMO.md](docs/DEMO.md) |
+
+Older design notes (`TECH_DES.md`, `DEPLOY.md`, `STREAM.md`, `architecture_diagram.md`) describe earlier versions in places, for example "Llama 3.3" where the model is now `openai/gpt-oss-120b`. Where they disagree with the code or `CHANGELOG.md`, trust the code.
+
+---
+
 ## 📌 Executive Overview
 
 Standard IDE screen readers (NVDA, JAWS, VoiceOver) suffer from severe limitations when interacting with modern AI developer tools. When **GitHub Copilot** generates code, or when complex Git diffs and runtime errors occur, screen readers either stay completely silent ("dead air") or read raw diff punctuation character-by-character (`+`, `-`, `{`, `}`), creating cognitive overload.

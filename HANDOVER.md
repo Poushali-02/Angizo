@@ -2,7 +2,7 @@
 
 For teammates picking the project up. The README has every detail; this is the short path.
 
-Using a coding agent (Antigravity, Claude Code)? Give it `CONTEXT.md` first. The next big task, making Angizo installable without Python, is planned in `docs/ONE_CLICK_SETUP.md`.
+Using a coding agent (Antigravity, Claude Code)? Give it `CONTEXT.md` first. What Angizo does and how to use it: `docs/HOW_ANGIZO_WORKS.md`. Where it's going (the hosted version, the microphone, the tasks): `docs/ONE_CLICK_SETUP.md`. The map of all docs is at the top of `README.md`.
 
 ## 1. Set up (about 10 minutes)
 
