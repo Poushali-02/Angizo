@@ -199,7 +199,9 @@ angizo/
 
 ## 🔑 Environment Configuration (`.env`)
 
-Create a `.env` file inside `backend/`:
+**New to the project?** Start with [HANDOVER.md](HANDOVER.md): setup, a safe demo, tests and open work in one page.
+
+Copy `backend/.env.example` to `backend/.env` and fill in your keys. The full list:
 
 ```env
 # Server Configuration

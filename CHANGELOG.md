@@ -2,6 +2,12 @@
 
 All notable changes to Angizo, newest first. Each entry names the branch it came from; all are merged into `main` through pull requests.
 
+## 2026-12-10: Handover guide (branch `docs/handover`)
+
+### Added
+- `HANDOVER.md`: setup, a safe demo in the sandbox, what works where (hands-free needs Speko; the floating cat and the other-app pause are Windows only; Groq's daily limit), tests and their cost, how we work, and open work.
+- `backend/.env.example`: every key, marked required, recommended or optional. The README points to both.
+
 ## 2026-12-05: Stop button, and the mic key always works (branch `fix/mic-key-and-stop`, extension 0.4.1)
 
 ### Added
