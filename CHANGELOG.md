@@ -2,6 +2,16 @@
 
 All notable changes to Angizo, newest first. Each entry names the branch it came from; all are merged into `main` through pull requests.
 
+## 2026-12-11: Code search fixes from the first live test (branch `fix/code-search-live`)
+
+Found by asking two questions by voice in VS Code (sandbox `playground`, cursor in `charge()` in `payment.py`). "What does this function do?" was answered right from the editor in 0.5 s. "Where is the payment status checked?" was answered wrong: "only on line 10, nothing else checks it", although the search had found `get_payment_status` (line 15) first.
+
+### Fixed
+- **Two malformed tool calls in a row no longer end the search.** `gpt-oss-120b` sometimes sends a tool call Groq can't parse (400 `output_parse_failed`). After the second one in a row the agent stopped looking and answered from what it had. Now that round is lost, and it goes on with the rounds left.
+- **After a search, it reads the file before answering, even when the editor shows code.** The push to read first used to be skipped whenever the editor showed code. But if it searched, what's on screen wasn't the answer: here, `charge()` on screen led it to line 10. Answers taken from the editor alone (no search) still need no extra read.
+
+### Tests
+- `test_code_agent.py`: 34 passed (new: reads after a search with other code on screen; two malformed calls lose a round, not the question).
 ## 2026-12-11: API keys out of the log (branch `fix/keys-out-of-logs`)
 
 ### Fixed
