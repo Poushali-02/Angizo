@@ -1,0 +1,58 @@
+HANDOVER.md
+  s_2adf9dde9c0a0e::t_c1f3e560548935 1-81
+backend/.env.example
+  s_2adf9dde9c0a0e::t_7931e98148cb14 1-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "autter_version": "3.9.1",
+  "base_commit_sha": "85cd69a86060f5d9d34ab5cae21cd5a3296fa7d5",
+  "branch": "docs/handover",
+  "prompts": {
+    "s_2adf9dde9c0a0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64563ae5-3f51-4e7b-b39d-5a6e8568c454",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Poushali Bhattacharyya <poushalibhattacharyya02@gmail.com>",
+      "messages_url": "cas:29b9f9e1f7de1c18a99f2bd986ac848c5c4c11760119646f9a3ad114880df6be",
+      "total_additions": 109,
+      "total_deletions": 0,
+      "accepted_lines": 109,
+      "overriden_lines": 0
+    }
+  },
+  "sessions": {
+    "s_2adf9dde9c0a0e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64563ae5-3f51-4e7b-b39d-5a6e8568c454",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Poushali Bhattacharyya <poushalibhattacharyya02@gmail.com>",
+      "messages_url": "cas:29b9f9e1f7de1c18a99f2bd986ac848c5c4c11760119646f9a3ad114880df6be",
+      "stats": {
+        "total_additions": 109,
+        "total_deletions": 0,
+        "accepted_lines": 109,
+        "overriden_lines": 0,
+        "files": {
+          "HANDOVER.md": {
+            "total_additions": 81,
+            "total_deletions": 0,
+            "accepted_lines": 81,
+            "overriden_lines": 0
+          },
+          "backend/.env.example": {
+            "total_additions": 28,
+            "total_deletions": 0,
+            "accepted_lines": 28,
+            "overriden_lines": 0
+          }
+        }
+      }
+    }
+  },
+  "integrity": {"v":1,"commit":"85cd69a86060f5d9d34ab5cae21cd5a3296fa7d5","tree":"c286e7b700cafbebb8d78bbd842d0ac84332babf","files":{"HANDOVER.md":"81a3b5302518f1aae01ddff7404f77ecbbee42f8","backend/.env.example":"9c4f43ff6453d335a8f8a88b9f6a1c6f38102ff1"},"digest":"47991dc3a3201bb436d2e7698530738cab1812c4e5a0e3e0ee9247d3ca08981e"}
+}
