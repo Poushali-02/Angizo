@@ -75,7 +75,7 @@ CI runs the first two on every pull request.
 
 ## 7. Open work
 
-- **Code questions ("where is X handled?", "what does this function do?")**: the agentic code search (search, read and find-symbol tools, editor context, a capped loop) is on branch `feat/agentic-code-search`, with an evaluation against the old retrieval in `backend/evals/code_search_eval.py`. See its pull request for status and numbers. On `main`, answers to open-ended code questions are weak.
+- **Code questions**: answered by the code agent (README, "Questions about the code"): 81% correct on the 36-question evaluation, against 33% for the old retrieval. Weakest on "behaviour" questions (64%), and answers that need a search take about 15 s. Next: make it faster (fewer rounds when the first read answers it) and better on behaviour questions; rerun `backend/evals/code_search_eval.py` by group after each change.
 - **Transcription quality**: give Speko keyword hints (git words, the project's names) or pick a better speech model.
 - **Gemini**: the configured key is invalid; planning uses Groq.
 - **macOS/Linux**: not run live yet.
