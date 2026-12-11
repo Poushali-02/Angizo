@@ -399,7 +399,9 @@ def build_greeting(name: str, status: dict, hearing_on: bool, phrase: str, hour:
                    last: str = "") -> str:
     hour = datetime.now().hour if hour is None else hour
     hello = _part_of_day(hour) + (f", {name}." if name else ".")
-    if status.get("error") or not status.get("branch"):
+    if status.get("no_workspace"):
+        where = "No directory is selected. Open a project folder in VS Code."
+    elif status.get("error") or not status.get("branch"):
         where = "This folder is not a git repository."
     else:
         n = len(status.get("changed_files") or [])
