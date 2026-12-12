@@ -41,6 +41,14 @@ SymbolLookup = Callable[[str], Awaitable[Optional[list[dict]]]]
 
 TOOLS = [
     {"type": "function", "function": {
+        "name": "list_files",
+        "description": "List files in the project or a subfolder (skips secrets and build folders). "
+                       "Use this when asked about all files, the root folder, or project structure.",
+        "parameters": {"type": "object", "properties": {
+            "directory": {"type": "string",
+                          "description": "Subfolder relative to project root, or empty for the whole project"}},
+            "required": []}}},
+    {"type": "function", "function": {
         "name": "search_code",
         "description": "Find where names or exact words appear in the project. Returns file:line: text, source "
                        "code first, then tests, config and docs. Give 1 to 5 guesses at once in any_of: likely "
@@ -69,6 +77,7 @@ SYSTEM = """You answer a blind developer's questions about their code. Your answ
 
 Look before you answer: use the tools to find and read the code, never guess what a file contains.
 If the editor shows the code in question, you may answer from it directly.
+When asked about the whole project, root folder, or multiple files, check the project file list (or call list_files) and read the relevant files with read_file instead of assuming only the open editor file exists.
 
 How to search well: search for names the code would use, not the words of the question. Guess
 several at once: for "how long does it wait after an answer" try ["LISTEN_S", "listen", "follow_up",
@@ -123,11 +132,14 @@ def describe_editor(editor: Optional[dict]) -> str:
     return "\n".join(lines)
 
 
-def _first_message(question: str, editor: Optional[dict], memory: str) -> str:
+def _first_message(question: str, editor: Optional[dict], memory: str, root: str = "") -> str:
     parts = [f'Question: "{question}"']
     editor_text = describe_editor(editor)
     if editor_text:
         parts += ["", "What is in their editor right now:", "<editor>", editor_text, "</editor>"]
+    project_files = code_search.list_files(root, max_files=20) if root else []
+    if project_files:
+        parts += ["", "Files in the project (root-level first):", ", ".join(project_files)]
     if memory:
         parts += ["", "The conversation so far (oldest first):", "<conversation>", memory, "</conversation>"]
     return "\n".join(parts)
@@ -135,6 +147,12 @@ def _first_message(question: str, editor: Optional[dict], memory: str) -> str:
 
 async def _run_tool(name: str, args: dict, root: str, find_symbol: Optional[SymbolLookup]) -> tuple[str, list[str]]:
     """Run one tool; returns (result text, the project files it came from)."""
+    if name == "list_files":
+        directory = str(args.get("directory") or args.get("path") or args.get("dir") or "")
+        found = code_search.list_files(root, directory, max_files=60)
+        if not found:
+            return f"No files found{f' in {directory}' if directory else ''}.", []
+        return "\n".join(found), []
     if name == "search_code":
         terms = args.get("any_of") or args.get("texts") or args.get("text") or args.get("query") or []
         terms = [str(t)[:120] for t in (terms if isinstance(terms, list) else [terms])][:5]
@@ -191,7 +209,7 @@ async def answer(question: str, root: str, chat: Chat, editor: Optional[dict] = 
         return time.monotonic() - started - (_waited() - waited_at_start)
 
     messages = [{"role": "system", "content": SYSTEM},
-                {"role": "user", "content": _first_message(question, editor, memory)}]
+                {"role": "user", "content": _first_message(question, editor, memory, root)}]
     steps: list[Step] = []
     files: list[str] = [editor["file"]] if editor and editor.get("file") and not editor.get("sensitive") else []
     pushed = False

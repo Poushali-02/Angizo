@@ -327,6 +327,7 @@ async def start_command(ws: WebSocket, session_id, transcript: str):
         "memory": conversation,
         "editor": dict(bridge.context) if bridge else {},
         "session_id": session_id,
+        "workspace_path": _project(session_id),
         "context": {},
         "confirmation_required": False,
         "confirmed": False,

@@ -54,6 +54,53 @@ def _rel(root: str, path: str) -> str:
     return Path(path).resolve().relative_to(Path(root).resolve()).as_posix()
 
 
+# ── list_files ───────────────────────────────────────────────────────────────
+
+def _git_files(root: str, rel_dir: str) -> Optional[list[str]]:
+    try:
+        out = subprocess.run(
+            ["git", "ls-files", "--cached", "--others", "--exclude-standard", "--", rel_dir or "."],
+            cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if out.returncode != 0:
+        return None
+    files = []
+    for raw in out.stdout.splitlines():
+        rel = raw.strip().replace("\\", "/")
+        if not rel or _secret(rel):
+            continue
+        parts = set(Path(rel).parts[:-1])
+        if parts & SKIP_DIRS:
+            continue
+        if (Path(root) / rel).is_file():
+            files.append(rel)
+    return files
+
+
+def list_files(root: str, directory: str = "", max_files: int = 100) -> list[str]:
+    """Project-relative file paths under `directory` (root-level files first, skipping secrets and SKIP_DIRS)."""
+    if not root or not os.path.isdir(root):
+        return []
+    rel_dir = (directory or "").strip().strip("`'\"").replace("\\", "/").lstrip("/")
+    rel_dir = rel_dir[2:] if rel_dir.startswith("./") else rel_dir
+    rel_dir = "" if rel_dir in ("", ".") else rel_dir.rstrip("/")
+    target = safe_path(root, rel_dir) if rel_dir else Path(root).resolve()
+    if target is None or not target.is_dir():
+        return []
+    found = _git_files(root, rel_dir)
+    if found is None:
+        found = []
+        for folder, dirs, files in os.walk(target):
+            dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
+            for name in files:
+                if _secret(name):
+                    continue
+                found.append(_rel(root, os.path.join(folder, name)))
+    found = sorted(set(found), key=lambda p: (p.count("/"), p.lower()))
+    return found[:max_files]
+
+
 # ── search_code ──────────────────────────────────────────────────────────────
 
 CODE_EXTS = {".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".java", ".go", ".rs", ".c", ".cpp", ".h",
