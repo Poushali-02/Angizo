@@ -98,7 +98,8 @@ async def reason_plan(state: AgentState) -> AgentState:
 
 async def _answer_about_code(state: AgentState, transcript: str, tool_calls: list, git_status: dict) -> str:
     """A question about the code: the code agent looks (search, read, definitions) and answers."""
-    root = git_status.get("repo_path") or ""
+    import tools.git_tool as git_tool
+    root = state.get("workspace_path") or git_status.get("repo_path") or git_tool._session_repo_path or ""
     question = transcript
     # The planner may have spelled out what "it" or "that error" meant: keep both
     planned = next((tc.get("args", {}).get("query") for tc in tool_calls if tc.get("tool") == "ask_about_code"), "")

@@ -17,6 +17,7 @@ class AgentState(TypedDict, total=False):
     # What the editor shows (tools/editor_bridge.py), and the session it came from
     editor: dict
     session_id: int
+    workspace_path: Optional[str]
 
     # [context] git status, diff and code-search snippets; [reason] adds risk_band
     context: dict
