@@ -253,6 +253,22 @@ def test_greeting_is_spoken_with_the_workspace_status(monkeypatch, tmp_path):
     assert ", Poushali." in text and "with 1 changed file." in text
 
 
+def test_greeting_without_workspace_says_no_directory_selected(monkeypatch):
+    from api import ws as ws_api
+
+    spoken = []
+
+    async def fake_send_spoken(ws, message, text):
+        spoken.append((message, text))
+
+    monkeypatch.setattr(ws_api, "send_spoken", fake_send_spoken)
+    asyncio.run(ws_api.greet(FakePanel(), "no-ws", hearing_on=False))
+
+    message, text = spoken[0]
+    assert message["channel"] == "greeting"
+    assert "No directory is selected." in text
+
+
 # ── "Hey Angizo" through Speko: the speech gate, silent sentences, match_wake ──
 
 def _speko_hands_free(monkeypatch, heard, mic_users=None):

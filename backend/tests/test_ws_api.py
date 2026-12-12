@@ -323,3 +323,13 @@ def test_unclear_commands_still_go_to_the_planner(ws, fake_llm):
     ws.send_json({"type": "text_command", "text": "summarise what my teammate worked on"})
     next_result(ws)
     assert any("AI Planner" in p for p in fake_llm.prompts)
+
+
+def test_command_without_workspace_speaks_no_directory_selected(fake_llm, fake_voice):
+    with TestClient(app) as client, client.websocket_connect("/ws/session") as socket:
+        socket.send_json({"type": "text_command", "text": "what is this project about"})
+        msg = next_result(socket)
+    assert msg["status"] == "skipped"
+    assert "No directory is selected" in msg["detail"]
+    assert msg.get("audio_base64")
+    assert fake_llm.chats == []

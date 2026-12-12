@@ -305,6 +305,11 @@ def _bind_workspace(session_id):
 
 async def start_command(ws: WebSocket, session_id, transcript: str):
     """Run a new command from the start of the graph (a pending question is dropped)."""
+    if not _project(session_id):
+        text = "No directory is selected. Please open a project folder in VS Code first."
+        logger.info("[WS] Ignoring command: no workspace directory selected.")
+        await send_spoken(ws, {"type": "action_result", "status": "skipped", "detail": text}, text)
+        return
     session = session_states.setdefault(session_id, _new_session())
     _forget_thread(session.get("thread_id"))
     session["commands"] += 1
@@ -418,6 +423,11 @@ async def forget_memory(ws, session_id):
 async def greet(ws: WebSocket, session_id, hearing_on: bool):
     """Said once when VS Code opens: hello, where you are, and how to talk to Angizo."""
     workspace = session_workspaces.get(session_id) or ""
+    if not workspace:
+        text = build_greeting("", {"no_workspace": True}, hearing_on, wake.wake_phrase())
+        logger.info(f"[Greeting] {text}")
+        await send_spoken(ws, {"type": "audio_narration", "channel": "greeting", "narration": text}, text)
+        return
     _bind_workspace(session_id)
     try:
         import tools.git_tool as git_tool

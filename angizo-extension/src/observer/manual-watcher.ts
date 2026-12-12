@@ -13,6 +13,7 @@
 
 import * as vscode from "vscode";
 import { AngizoWsClient } from "../ws-client";
+import { checkFallbackSyntax } from "./fallback-syntax-checker";
 
 export interface ManualSyntaxErrorEvent {
   type: "syntax_error";
@@ -63,8 +64,12 @@ export class ManualWatcher {
   // are announced after this much quiet: no new diagnostics and no edits to the file.
   private offLineTimers: Map<string, ReturnType<typeof setTimeout>> = new Map();
   private lastEditAt: Map<string, number> = new Map();
+  private fallbackTimers: Map<string, ReturnType<typeof setTimeout>> = new Map();
+  private fallbackErrors: Map<string, vscode.Diagnostic[]> = new Map();
   static OFF_LINE_QUIET_MS = 1500;
   static ACTIVE_EDIT_MS = 10000;
+  static FALLBACK_QUIET_MS = 1200;
+  static FALLBACK_SAVE_MS = 200;
 
   private enabled = true;
 
@@ -108,10 +113,21 @@ export class ManualWatcher {
 
     const editWatcher = vscode.workspace.onDidChangeTextDocument((event) => {
       if (event.contentChanges.length === 0) return;
-      this.lastEditAt.set(vscode.workspace.asRelativePath(event.document.uri), Date.now());
+      const doc = event.document;
+      if (doc.uri.scheme !== "file" && doc.uri.scheme !== "untitled") return;
+      this.lastEditAt.set(vscode.workspace.asRelativePath(doc.uri), Date.now());
+      if (this.enabled) {
+        this.scheduleFallbackCheck(doc, ManualWatcher.FALLBACK_QUIET_MS);
+      }
     });
 
-    this.disposables.push(diagWatcher, cursorWatcher, editWatcher);
+    const saveWatcher = vscode.workspace.onDidSaveTextDocument((doc) => {
+      if (!this.enabled) return;
+      if (doc.uri.scheme !== "file" && doc.uri.scheme !== "untitled") return;
+      this.scheduleFallbackCheck(doc, ManualWatcher.FALLBACK_SAVE_MS);
+    });
+
+    this.disposables.push(diagWatcher, cursorWatcher, editWatcher, saveWatcher);
     context.subscriptions.push(...this.disposables);
     console.log("[ManualWatcher] Stage 1 Syntax Interceptor activated.");
   }
@@ -143,6 +159,70 @@ export class ManualWatcher {
     const syntaxErrors = diags.filter(
       (d) => d.severity === vscode.DiagnosticSeverity.Error
     );
+
+    if (syntaxErrors.length > 0) {
+      // Real LSP is active for this file — let it own the error list.
+      this.clearFallbackTimer(relPath);
+      this.fallbackErrors.delete(relPath);
+      this.processErrorList(uri, relPath, syntaxErrors);
+      return;
+    }
+
+    // If fallback errors are currently active, let the next fallback check clear them.
+    if (!this.fallbackErrors.has(relPath)) {
+      this.processErrorList(uri, relPath, []);
+    }
+  }
+
+  private scheduleFallbackCheck(doc: vscode.TextDocument, delayMs: number): void {
+    const relPath = vscode.workspace.asRelativePath(doc.uri);
+    this.clearFallbackTimer(relPath);
+    this.fallbackTimers.set(
+      relPath,
+      setTimeout(() => void this.runFallbackCheck(doc), delayMs)
+    );
+  }
+
+  private clearFallbackTimer(relPath: string): void {
+    const timer = this.fallbackTimers.get(relPath);
+    if (timer) clearTimeout(timer);
+    this.fallbackTimers.delete(relPath);
+  }
+
+  private async runFallbackCheck(doc: vscode.TextDocument): Promise<void> {
+    const relPath = vscode.workspace.asRelativePath(doc.uri);
+    this.fallbackTimers.delete(relPath);
+    if (!this.enabled) return;
+
+    const lspErrors = vscode.languages
+      .getDiagnostics(doc.uri)
+      .filter((d) => d.severity === vscode.DiagnosticSeverity.Error);
+    if (lspErrors.length > 0) {
+      this.fallbackErrors.delete(relPath);
+      return;
+    }
+
+    const version = doc.version;
+    const issues = await checkFallbackSyntax(doc);
+    if (!this.enabled || doc.version !== version) return;
+
+    const lspAfter = vscode.languages
+      .getDiagnostics(doc.uri)
+      .filter((d) => d.severity === vscode.DiagnosticSeverity.Error);
+    if (lspAfter.length > 0) {
+      this.fallbackErrors.delete(relPath);
+      return;
+    }
+
+    if (issues.length > 0) {
+      this.fallbackErrors.set(relPath, issues);
+    } else {
+      this.fallbackErrors.delete(relPath);
+    }
+    this.processErrorList(doc.uri, relPath, issues);
+  }
+
+  private processErrorList(uri: vscode.Uri, relPath: string, syntaxErrors: vscode.Diagnostic[]): void {
 
     const hadErrors = this.fileHasErrors.get(relPath) ?? false;
     const currentCount = syntaxErrors.length;
@@ -322,9 +402,11 @@ export class ManualWatcher {
       return;
     }
 
-    const errors = vscode.languages
+    const lspErrors = vscode.languages
       .getDiagnostics(uri)
-      .filter((d) => d.severity === vscode.DiagnosticSeverity.Error)
+      .filter((d) => d.severity === vscode.DiagnosticSeverity.Error);
+    const errors = (lspErrors.length > 0 ? lspErrors : this.fallbackErrors.get(relPath) ?? [])
+      .slice()
       .sort((a, b) => a.range.start.line - b.range.start.line);
     const active = vscode.window.activeTextEditor;
     const cursorLine =
@@ -395,5 +477,8 @@ export class ManualWatcher {
     this.resolvedDebounceTimers.clear();
     this.offLineTimers.forEach((t) => clearTimeout(t));
     this.offLineTimers.clear();
+    this.fallbackTimers.forEach((t) => clearTimeout(t));
+    this.fallbackTimers.clear();
+    this.fallbackErrors.clear();
   }
 }
