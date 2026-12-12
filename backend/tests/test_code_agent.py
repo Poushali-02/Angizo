@@ -414,3 +414,41 @@ def test_without_an_answer_the_last_editor_state_is_used():
     old, older_window = asyncio.run(run())
     assert old == {"file": "a.py", "line": 2} and older_window == {"file": "b.py", "line": 9}
 
+
+def test_list_files_works_without_git_and_skips_secrets(tmp_path):
+    (tmp_path / "index.html").write_text("<h1>Hi</h1>", encoding="utf-8")
+    (tmp_path / "style.css").write_text("body { color: pink; }", encoding="utf-8")
+    (tmp_path / "test.js").write_text("console.log(1);", encoding="utf-8")
+    (tmp_path / ".env").write_text("SECRET=123", encoding="utf-8")
+    (tmp_path / "node_modules").mkdir()
+    (tmp_path / "node_modules" / "pkg.js").write_text("x", encoding="utf-8")
+
+    files = code_search.list_files(str(tmp_path))
+
+    assert files == ["index.html", "style.css", "test.js"]
+    assert code_search.list_files(str(tmp_path), "../outside") == []
+
+
+def test_non_git_workspace_over_socket_sees_all_root_files(tmp_path, fake_llm, fake_voice):
+    (tmp_path / "index.html").write_text("<h1>Hi</h1>", encoding="utf-8")
+    (tmp_path / "style.css").write_text("body { color: pink; }", encoding="utf-8")
+    (tmp_path / "test.js").write_text("console.log('ready');", encoding="utf-8")
+    fake_llm.tool_script = [[("list_files", {}), ("read_file", {"path": "style.css"}), ("read_file", {"path": "test.js"})]]
+    fake_llm.code_answer = "The folder has index.html, style.css, and test.js."
+
+    with TestClient(app) as client:
+        with client.websocket_connect("/ws/session") as socket:
+            socket.send_json({"type": "set_workspace", "workspace_path": str(tmp_path)})
+            socket.receive_json()
+            socket.send_json({"type": "editor_context", "file": "index.html", "language": "html", "line": 1, "can": []})
+            socket.send_json({"type": "text_command", "text": "analyze all files in the root folder"})
+            while (msg := socket.receive_json()).get("type") != "action_result":
+                pass
+
+    assert msg["detail"] == fake_llm.code_answer
+    first = fake_llm.chats[0]["messages"][1]["content"]
+    assert "index.html, style.css, test.js" in first
+    tool_msgs = [m["content"] for m in fake_llm.chats[-1]["messages"] if m["role"] == "tool"]
+    assert any("body { color: pink; }" in m for m in tool_msgs)
+    assert any("console.log('ready');" in m for m in tool_msgs)
+
